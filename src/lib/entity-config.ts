@@ -37,7 +37,7 @@ export type EntityDef = {
 };
 
 const yesNo = (k: string, label: string, def = true): FieldDef => ({ key: k, label, type: "boolean", default: def });
-const opt = (...v: string[]) => v.map((x) => ({ value: x, label: x.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) }));
+const opt = (...v: string[]) => v.map((x) => ({ value: x, label: x.length <= 4 ? x : x.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) }));
 
 export const ENTITIES: Record<string, EntityDef> = {
   facilities: {

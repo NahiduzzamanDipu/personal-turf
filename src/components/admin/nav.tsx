@@ -10,37 +10,13 @@ import {
 import { cn } from "@/components/ui";
 import { LogoutButton } from "@/components/site/logout";
 
-export type NavItem = { href: string; label: string; icon: string; perm: string | string[] };
+import type { NavItem } from "@/lib/admin-nav";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard, bookings: ClipboardList, calendar: CalendarDays, facilities: Building2, gaming: Gamepad2, games: Cpu, setups: Gamepad2,
   customers: Users, payments: Wallet, cctv: Camera, sms: MessageSquare, integrations: Plug, pricing: CreditCard, offers: Tag, events: Trophy,
   gallery: ImageIcon, reports: BarChart3, staff: ShieldCheck, notifications: Bell, settings: Settings, audit: ScrollText, ticket: Ticket,
 };
-
-export const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard", perm: "dashboard.view" },
-  { href: "/admin/bookings", label: "Bookings", icon: "bookings", perm: "bookings.view" },
-  { href: "/admin/calendar", label: "Booking Calendar", icon: "calendar", perm: ["bookings.view", "gaming.view"] },
-  { href: "/admin/facilities", label: "Turfs & Facilities", icon: "facilities", perm: "facilities.manage" },
-  { href: "/admin/gaming", label: "Gaming Zone", icon: "gaming", perm: "gaming.view" },
-  { href: "/admin/games", label: "Games", icon: "games", perm: "gaming.manage_catalog" },
-  { href: "/admin/setups", label: "Gaming Setups", icon: "setups", perm: "gaming.manage_catalog" },
-  { href: "/admin/customers", label: "Customers", icon: "customers", perm: "customers.view" },
-  { href: "/admin/payments", label: "Payments", icon: "payments", perm: "payments.view" },
-  { href: "/admin/cctv", label: "CCTV & Footage", icon: "cctv", perm: ["cctv.requests", "cctv.devices"] },
-  { href: "/admin/sms", label: "SMS Management", icon: "sms", perm: "sms.manage" },
-  { href: "/admin/integrations", label: "API & Integrations", icon: "integrations", perm: "integrations.manage" },
-  { href: "/admin/pricing", label: "Pricing & Packages", icon: "pricing", perm: ["pricing.manage", "coupons.manage"] },
-  { href: "/admin/offers", label: "Offers & Coupons", icon: "offers", perm: "coupons.manage" },
-  { href: "/admin/events", label: "Events & Tournaments", icon: "events", perm: "events.manage" },
-  { href: "/admin/gallery", label: "Gallery & Content", icon: "gallery", perm: "content.manage" },
-  { href: "/admin/reports", label: "Reports", icon: "reports", perm: "reports.view" },
-  { href: "/admin/staff", label: "Staff & Roles", icon: "staff", perm: "staff.manage" },
-  { href: "/admin/notifications", label: "Notifications", icon: "notifications", perm: ["notifications.send", "sms.manage"] },
-  { href: "/admin/settings", label: "Settings", icon: "settings", perm: "settings.manage" },
-  { href: "/admin/audit", label: "Audit Logs", icon: "audit", perm: "audit.view" },
-];
 
 export function AdminShell({ items, user, business, unread, children }: { items: NavItem[]; user: { name: string; role: string }; business: string; unread: number; children: React.ReactNode }) {
   const path = usePathname();

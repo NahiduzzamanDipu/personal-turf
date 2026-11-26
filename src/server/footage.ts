@@ -7,6 +7,7 @@ import { audit } from "@/lib/audit";
 import { privatePath, removePrivate } from "@/lib/storage";
 import { enqueueJob } from "@/jobs/queue";
 import { notify } from "./notifications";
+import { emitWebhook } from "./webhooks";
 import { HikvisionClient } from "@/integrations/cctv/hikvision";
 import type { NvrCapabilities } from "@/integrations/cctv/types";
 
@@ -137,6 +138,7 @@ export async function processFootageRequest({ requestId }: { requestId: string }
   if (produced) {
     await db.footageRequest.update({ where: { id: requestId }, data: { status: "READY", adminNote: problems.join("\n") || null } });
     await notify("footage.ready", { footageRequestId: requestId });
+    await emitWebhook("footage.ready", { requestId, bookingId: fr.bookingId });
   } else {
     await db.footageRequest.update({ where: { id: requestId }, data: { status: "FAILED", mode: "ADMIN_ASSISTED", adminNote: `Automatic export unavailable. Export manually from the NVR and upload.\n${problems.join("\n")}` } });
     await notify("admin.alert", { extra: `Footage request needs manual export: ${problems[0] ?? "unknown error"}` , dedupeSuffix: `:${requestId}` });

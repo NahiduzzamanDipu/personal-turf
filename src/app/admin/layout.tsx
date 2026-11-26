@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { can, getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
-import { ADMIN_NAV, AdminShell } from "@/components/admin/nav";
+import { AdminShell } from "@/components/admin/nav";
+import { ADMIN_NAV } from "@/lib/admin-nav";
 import type { PermissionKey } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";

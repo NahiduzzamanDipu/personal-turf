@@ -60,7 +60,8 @@ function fieldSchema(f: FieldDef): z.ZodTypeAny {
 
 function buildSchema(e: EntityDef, partial: boolean) {
   const shape: Record<string, z.ZodTypeAny> = {};
-  for (const f of e.fields) shape[f.key] = partial ? fieldSchema(f).optional() : fieldSchema(f);
+  // Zod 4 only treats a missing key as valid when the schema is explicitly optional.
+  for (const f of e.fields) shape[f.key] = partial || !f.required ? fieldSchema(f).optional() : fieldSchema(f);
   return z.object(shape);
 }
 
