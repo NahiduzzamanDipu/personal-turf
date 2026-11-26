@@ -1,0 +1,836 @@
+// Turf & Gaming Zone platform schema.
+// Dev uses SQLite; switch provider to "postgresql" for production (schema is portable:
+// enums are modelled as strings and JSON as text so both providers behave the same).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Identity & access ─────────────────────────
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique // super_admin, admin, manager, booking_staff, cashier, gaming_staff, cctv_operator, customer
+  name        String
+  description String?
+  isSystem    Boolean          @default(false)
+  permissions RolePermission[]
+  users       User[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  id    String           @id @default(cuid())
+  key   String           @unique // e.g. bookings.view
+  group String
+  label String
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model User {
+  id             String         @id @default(cuid())
+  name           String
+  email          String?        @unique
+  phone          String?        @unique
+  passwordHash   String
+  roleId         String
+  role           Role           @relation(fields: [roleId], references: [id])
+  isActive       Boolean        @default(true)
+  failedLogins   Int            @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  customer       Customer?
+  sessions       Session[]
+  loginHistory   LoginHistory[]
+  auditLogs      AuditLog[]
+  notifications  InAppNotification[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ip         String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LoginHistory {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  identifier String
+  success   Boolean
+  ip        String?
+  userAgent String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  prefix     String    @unique
+  keyHash    String    @unique
+  scopes     String    // comma separated permission keys
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdById String?
+  createdAt  DateTime  @default(now())
+}
+
+// ───────────────────────── Customers ─────────────────────────
+
+model Customer {
+  id                String    @id @default(cuid())
+  name              String
+  phone             String    @unique // normalized +8801XXXXXXXXX
+  email             String?
+  photoUrl          String?
+  userId            String?   @unique
+  user              User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status            String    @default("ACTIVE") // ACTIVE, VIP, BLOCKED
+  tags              String    @default("") // comma separated
+  notes             String?
+  smsConsent        Boolean   @default(false) // promotional SMS consent
+  preferredLanguage String    @default("en")
+  bookings          Booking[]
+  payments          Payment[]
+  registrations     EventRegistration[]
+  footageRequests   FootageRequest[]
+  activities        CustomerActivity[]
+  reviews           Review[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([name])
+}
+
+model CustomerActivity {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type       String
+  message    String
+  refId      String?
+  createdAt  DateTime @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+// ───────────────────────── Facilities & schedules ─────────────────────────
+
+model Facility {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  kind               String   // TURF, COURT, AMENITY, GAMING_ZONE
+  isBookable         Boolean  @default(false)
+  description        String?
+  sportTypes         String   @default("") // comma separated
+  dimensions         String?
+  surface            String?
+  indoor             Boolean  @default(false)
+  capacity           Int?
+  images             String   @default("[]") // JSON array of URLs
+  icon               String?
+  hourlyPrice        Int      @default(0) // BDT (whole taka)
+  isActive           Boolean  @default(true)
+  sortOrder          Int      @default(0)
+  // schedule (minutes from local midnight, Asia/Dhaka). close <= open means overnight.
+  openMinute         Int      @default(360)
+  closeMinute        Int      @default(1440)
+  slotMinutes        Int      @default(60)
+  bufferMinutes      Int      @default(0)
+  minSlots           Int      @default(1)
+  maxSlots           Int      @default(4)
+  advanceDays        Int      @default(30)
+  cancelHoursBefore  Int      @default(12)
+  depositPercent     Int      @default(30)
+  cameras            TurfCamera[]
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model SessionCategory {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  nameBn      String?
+  startMinute Int
+  endMinute   Int      // may be < start (wraps past midnight); 1440 = midnight
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+}
+
+model PriceRule {
+  id           String    @id @default(cuid())
+  name         String
+  label        String    @default("STANDARD") // PEAK, OFF_PEAK, WEEKEND, HOLIDAY, SPECIAL
+  resourceType String    // TURF, GAMING
+  resourceId   String?   // null = applies to all resources of type
+  daysOfWeek   String    @default("0,1,2,3,4,5,6") // 0 = Sunday
+  startMinute  Int       @default(0)
+  endMinute    Int       @default(1440)
+  dateFrom     DateTime?
+  dateTo       DateTime?
+  pricePerHour Int
+  priority     Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  @@index([resourceType, resourceId])
+}
+
+model SpecialDate {
+  id           String   @id @default(cuid())
+  date         String   // YYYY-MM-DD local
+  type         String   // HOLIDAY, BLACKOUT, EVENT
+  name         String
+  resourceType String?  // null = all
+  resourceId   String?
+  priceMultiplierPct Int? // e.g. 120 = +20%
+  createdAt    DateTime @default(now())
+
+  @@index([date])
+}
+
+model MaintenanceWindow {
+  id           String   @id @default(cuid())
+  resourceType String   // TURF, GAMING
+  resourceId   String
+  startsAt     DateTime
+  endsAt       DateTime
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  @@index([resourceType, resourceId, startsAt])
+}
+
+// ───────────────────────── Gaming ─────────────────────────
+
+model GameCategory {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  icon      String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  games     Game[]
+}
+
+model Game {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  name            String
+  categoryId      String
+  category        GameCategory  @relation(fields: [categoryId], references: [id])
+  platform        String
+  description     String?
+  coverUrl        String?
+  gallery         String        @default("[]")
+  minPlayers      Int           @default(1)
+  maxPlayers      Int           @default(2)
+  hourlyRate      Int?          // overrides setup rate when set
+  sessionMinutes  Int           @default(60)
+  packagePrice    Int?
+  requirements    String?
+  ageRating       String?
+  isActive        Boolean       @default(true)
+  setups          GameOnSetup[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model GamingSetup {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  name             String
+  platformType     String        // PS5, PC, RACING_SIM, VR
+  display          String?
+  controllers      Int           @default(2)
+  accessories      String?
+  equipmentDetails String?
+  hourlyPrice      Int
+  images           String        @default("[]")
+  status           String        @default("ACTIVE") // ACTIVE, MAINTENANCE, INACTIVE
+  openMinute       Int           @default(600)
+  closeMinute      Int           @default(1440)
+  slotMinutes      Int           @default(30)
+  minSlots         Int           @default(2)
+  maxSlots         Int           @default(8)
+  advanceDays      Int           @default(14)
+  cancelHoursBefore Int          @default(2)
+  depositPercent   Int           @default(0)
+  sortOrder        Int           @default(0)
+  games            GameOnSetup[]
+  equipment        GamingEquipment[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model GameOnSetup {
+  gameId  String
+  setupId String
+  game    Game        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  setup   GamingSetup @relation(fields: [setupId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, setupId])
+}
+
+model GamingEquipment {
+  id        String       @id @default(cuid())
+  name      String
+  type      String       // CONTROLLER, HEADSET, WHEEL, MONITOR, ...
+  serial    String?
+  setupId   String?
+  setup     GamingSetup? @relation(fields: [setupId], references: [id], onDelete: SetNull)
+  condition String       @default("GOOD") // GOOD, WORN, BROKEN
+  notes     String?
+  createdAt DateTime     @default(now())
+}
+
+// ───────────────────────── Bookings ─────────────────────────
+
+model Booking {
+  id             String   @id @default(cuid())
+  code           String   @unique // human readable e.g. TZ-7K3P9Q
+  type           String   // TURF, GAMING
+  resourceId     String   // Facility.id or GamingSetup.id
+  resourceName   String
+  gameId         String?
+  gameName       String?
+  customerId     String
+  customer       Customer @relation(fields: [customerId], references: [id])
+  localDate      String   // YYYY-MM-DD (Asia/Dhaka) of start
+  startsAt       DateTime
+  endsAt         DateTime
+  durationMinutes Int
+  status         String   // see src/server/bookings/status.ts
+  source         String   @default("WEB") // WEB, ADMIN, PHONE, WALK_IN, API
+  players        Int?
+  subtotal       Int
+  discount       Int      @default(0)
+  total          Int
+  depositRequired Int     @default(0)
+  amountPaid     Int      @default(0)
+  amountRefunded Int      @default(0)
+  paymentStatus  String   @default("UNPAID") // UNPAID, PARTIAL, PAID, REFUND_PENDING, REFUNDED
+  couponId       String?
+  coupon         Coupon?  @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  customerNote   String?
+  internalNote   String?
+  checkedInAt    DateTime?
+  completedAt    DateTime?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  createdById    String?
+  items          BookingItem[]
+  occupancy      SlotOccupancy[]
+  history        BookingStatusHistory[]
+  payments       Payment[]
+  refunds        Refund[]
+  footageRequests FootageRequest[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([type, resourceId, startsAt])
+  @@index([localDate])
+  @@index([status])
+  @@index([customerId])
+}
+
+model BookingItem {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  startsAt    DateTime
+  endsAt      DateTime
+  sessionKey  String?
+  priceLabel  String
+  unitPrice   Int      // per-hour price applied
+  amount      Int
+}
+
+// One row per occupied slot unit. The unique index is what makes double-booking
+// impossible at the database level: two transactions cannot both insert the same
+// (resourceKey, startsAt). Holds (checkout locks) live here too, with an expiry.
+model SlotOccupancy {
+  id          String    @id @default(cuid())
+  resourceKey String    // "TURF:<id>" | "GAMING:<id>"
+  startsAt    DateTime
+  endsAt      DateTime
+  kind        String    // HOLD, BOOKING, MAINTENANCE
+  bookingId   String?
+  booking     Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  holdToken   String?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([resourceKey, startsAt])
+  @@index([holdToken])
+  @@index([expiresAt])
+}
+
+model BookingStatusHistory {
+  id         String   @id @default(cuid())
+  bookingId  String
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus String?
+  toStatus   String
+  note       String?
+  actorId    String?
+  createdAt  DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+// ───────────────────────── Payments ─────────────────────────
+
+model Payment {
+  id            String   @id @default(cuid())
+  bookingId     String?
+  booking       Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  registrationId String?
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  amount        Int
+  method        String   // CASH, BANK, BKASH, NAGAD, ROCKET, CARD, GATEWAY, OTHER
+  status        String   @default("COMPLETED") // PENDING_VERIFICATION, COMPLETED, FAILED
+  transactionId String?
+  reference     String?
+  receiptNo     String   @unique
+  note          String?
+  recordedById  String?
+  verifiedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([createdAt])
+}
+
+model Refund {
+  id           String   @id @default(cuid())
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount       Int
+  method       String
+  status       String   @default("PENDING") // PENDING, COMPLETED, REJECTED
+  reason       String?
+  transactionId String?
+  processedById String?
+  processedAt  DateTime?
+  createdAt    DateTime @default(now())
+}
+
+// ───────────────────────── Offers ─────────────────────────
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  description   String?
+  type          String    // PERCENT, FIXED
+  value         Int
+  maxDiscount   Int?
+  minAmount     Int       @default(0)
+  appliesTo     String    @default("ALL") // ALL, TURF, GAMING
+  resourceIds   String    @default("") // comma separated; empty = all
+  customerTag   String?   // restrict to customers with this tag (e.g. VIP)
+  validFrom     DateTime?
+  validTo       DateTime?
+  usageLimit    Int?
+  perCustomerLimit Int?
+  usedCount     Int       @default(0)
+  isActive      Boolean   @default(true)
+  bookings      Booking[]
+  createdAt     DateTime  @default(now())
+}
+
+model Package {
+  id           String   @id @default(cuid())
+  name         String
+  type         String   // TURF, GAMING, BUNDLE
+  description  String?
+  hours        Int
+  price        Int
+  validityDays Int      @default(30)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model Offer {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  badge       String?
+  couponCode  String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+// ───────────────────────── Events ─────────────────────────
+
+model Event {
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  title             String
+  type              String   // FOOTBALL_TOURNAMENT, GAMING_TOURNAMENT, SPECIAL, PRIVATE, PROMOTIONAL, COMMUNITY
+  description       String?
+  coverUrl          String?
+  startsAt          DateTime
+  endsAt            DateTime
+  registrationDeadline DateTime?
+  fee               Int      @default(0)
+  participantLimit  Int?
+  teamBased         Boolean  @default(false)
+  teamSize          Int?
+  rules             String?
+  prizes            String?
+  status            String   @default("DRAFT") // DRAFT, OPEN, CLOSED, ONGOING, COMPLETED, CANCELLED
+  registrationOpen  Boolean  @default(true)
+  registrations     EventRegistration[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model EventRegistration {
+  id         String   @id @default(cuid())
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  teamName   String?
+  members    String?  // newline separated
+  status     String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED
+  amountPaid Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@unique([eventId, customerId])
+}
+
+// ───────────────────────── Content ─────────────────────────
+
+model GalleryItem {
+  id        String   @id @default(cuid())
+  title     String
+  category  String   // TURF, GAMING, EVENTS, FACILITY
+  mediaType String   @default("IMAGE") // IMAGE, VIDEO
+  url       String
+  thumbUrl  String?
+  alt       String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id         String    @id @default(cuid())
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  name       String
+  rating     Int
+  text       String
+  isPublished Boolean  @default(false)
+  createdAt  DateTime  @default(now())
+}
+
+model Faq {
+  id        String  @id @default(cuid())
+  scope     String  @default("GENERAL") // GENERAL, GAMING, BOOKING
+  question  String
+  answer    String
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  message   String
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── Notifications ─────────────────────────
+
+model NotificationTemplate {
+  id        String   @id @default(cuid())
+  event     String   // booking.confirmed, ...
+  channel   String   // SMS, EMAIL, IN_APP
+  language  String   @default("en")
+  subject   String?
+  body      String
+  isEnabled Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@unique([event, channel, language])
+}
+
+model NotificationLog {
+  id             String   @id @default(cuid())
+  event          String
+  channel        String
+  recipient      String
+  body           String
+  status         String   @default("QUEUED") // QUEUED, SENT, FAILED, SKIPPED
+  provider       String?
+  providerRef    String?
+  error          String?
+  attempts       Int      @default(0)
+  idempotencyKey String   @unique // prevents duplicate sends for the same event
+  refType        String?
+  refId          String?
+  sentAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([status, createdAt])
+}
+
+model InAppNotification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+}
+
+// DB-backed job queue (SMS, reminders, footage processing). Worker: scripts/worker.ts
+model Job {
+  id          String   @id @default(cuid())
+  type        String
+  payload     String   // JSON
+  status      String   @default("PENDING") // PENDING, RUNNING, DONE, FAILED
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(5)
+  runAt       DateTime @default(now())
+  lockedAt    DateTime?
+  lastError   String?
+  uniqueKey   String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, runAt])
+}
+
+// ───────────────────────── Integrations ─────────────────────────
+
+model Integration {
+  id               String    @id @default(cuid())
+  key              String    @unique // sms.bulksmsbd, maps.google, cctv.hikvision, payment.bkash, email.smtp, whatsapp
+  name             String
+  provider         String
+  category         String    // SMS, MAPS, CCTV, PAYMENT, EMAIL, MESSAGING, WEBHOOK
+  isEnabled        Boolean   @default(false)
+  environment      String    @default("production") // sandbox, production
+  config           String    @default("{}") // non-secret JSON config
+  secretsEnc       String?   // AES-256-GCM encrypted JSON (see src/lib/crypto.ts)
+  timeoutMs        Int       @default(10000)
+  apiVersion       String?
+  status           String    @default("UNCONFIGURED") // UNCONFIGURED, OK, DEGRADED, DOWN
+  lastSuccessAt    DateTime?
+  lastErrorAt      DateTime?
+  lastError        String?
+  requestCount     Int       @default(0)
+  errorCount       Int       @default(0)
+  updatedAt        DateTime  @updatedAt
+}
+
+model ApiLog {
+  id           String   @id @default(cuid())
+  provider     String
+  action       String
+  method       String
+  endpoint     String   // credentials stripped
+  statusCode   Int?
+  durationMs   Int
+  success      Boolean
+  error        String?
+  requestId    String
+  retryCount   Int      @default(0)
+  requestBody  String?  // redacted
+  responseBody String?  // redacted, truncated
+  createdAt    DateTime @default(now())
+
+  @@index([provider, createdAt])
+}
+
+model Webhook {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  events    String   // comma separated
+  secret    String
+  isActive  Boolean  @default(true)
+  lastStatus Int?
+  lastDeliveredAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── CCTV ─────────────────────────
+
+model NvrDevice {
+  id           String   @id @default(cuid())
+  name         String
+  host         String
+  port         Int      @default(80)
+  protocol     String   @default("http")
+  username     String
+  passwordEnc  String   // encrypted, never sent to the browser
+  model        String?
+  firmware     String?
+  serial       String?
+  status       String   @default("UNKNOWN") // UNKNOWN, ONLINE, OFFLINE, AUTH_FAILED
+  capabilities String   @default("{}") // JSON detected capabilities
+  lastCheckedAt DateTime?
+  lastError    String?
+  isActive     Boolean  @default(true)
+  channels     CctvChannel[]
+  logs         NvrLog[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model CctvChannel {
+  id        String   @id @default(cuid())
+  nvrId     String
+  nvr       NvrDevice @relation(fields: [nvrId], references: [id], onDelete: Cascade)
+  channelNo Int      // Hikvision track id is channelNo*100+1 (main stream)
+  name      String
+  isEnabled Boolean  @default(true)
+  recordingSchedule String?
+  turfs     TurfCamera[]
+
+  @@unique([nvrId, channelNo])
+}
+
+model TurfCamera {
+  facilityId String
+  channelId  String
+  facility   Facility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  channel    CctvChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  isPrimary  Boolean     @default(false)
+
+  @@id([facilityId, channelId])
+}
+
+model NvrLog {
+  id        String    @id @default(cuid())
+  nvrId     String
+  nvr       NvrDevice @relation(fields: [nvrId], references: [id], onDelete: Cascade)
+  level     String
+  message   String
+  createdAt DateTime  @default(now())
+
+  @@index([nvrId, createdAt])
+}
+
+model FootageRequest {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id])
+  segment     String   @default("FULL") // FULL, FIRST_HALF, SECOND_HALF, CUSTOM
+  startsAt    DateTime
+  endsAt      DateTime
+  channelIds  String   // comma separated CctvChannel ids
+  status      String   @default("REQUESTED")
+  mode        String   @default("AUTOMATIC") // AUTOMATIC, ADMIN_ASSISTED
+  note        String?
+  adminNote   String?
+  rejectReason String?
+  reviewedById String?
+  files       FootageFile[]
+  accessLogs  FootageAccessLog[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([bookingId])
+}
+
+model FootageFile {
+  id           String   @id @default(cuid())
+  requestId    String
+  request      FootageRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  channelId    String?
+  storageKey   String   // path inside private storage
+  sizeBytes    Int?
+  mimeType     String   @default("video/mp4")
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+}
+
+model FootageAccessLog {
+  id        String   @id @default(cuid())
+  requestId String
+  request   FootageRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fileId    String?
+  actor     String   // customer:<id> | user:<id>
+  action    String   // VIEW_LINK, DOWNLOAD
+  ip        String?
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────── System ─────────────────────────
+
+model Setting {
+  key       String   @id // business.name, booking.holdMinutes, ...
+  value     String   // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model RateLimitHit {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+}

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05070b"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f3d22"/>
+      <stop offset="1" stop-color="#062414"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0" r="0.8">
+      <stop offset="0" stop-color="#d9ffe6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#d9ffe6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="stripes" width="160" height="1000" patternUnits="userSpaceOnUse">
+      <rect width="80" height="1000" fill="#ffffff" opacity="0.035"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <g transform="translate(800 470) scale(1 0.42) rotate(0)">
+    <polygon points="-900,-80 900,-80 1400,1250 -1400,1250" fill="url(#grass)"/>
+  </g>
+  <polygon points="0,1000 1600,1000 1225,437 375,437" fill="url(#grass)"/>
+  <polygon points="0,1000 1600,1000 1225,437 375,437" fill="url(#stripes)"/>
+  <g fill="none" stroke="#e8fff0" stroke-opacity="0.55" stroke-width="4">
+    <polygon points="90,980 1510,980 1190,460 410,460"/>
+    <line x1="800" y1="460" x2="800" y2="980"/>
+    <ellipse cx="800" cy="690" rx="170" ry="70"/>
+    <polygon points="160,880 420,880 470,560 300,560" />
+    <polygon points="1440,880 1180,880 1130,560 1300,560" />
+  </g>
+  <g>
+    <rect x="250" y="120" width="10" height="330" fill="#1a2433"/>
+    <rect x="1340" y="120" width="10" height="330" fill="#1a2433"/>
+    <rect x="210" y="100" width="90" height="34" rx="6" fill="#f4fff8"/>
+    <rect x="1300" y="100" width="90" height="34" rx="6" fill="#f4fff8"/>
+  </g>
+  <ellipse cx="255" cy="117" rx="520" ry="260" fill="url(#light)"/>
+  <ellipse cx="1345" cy="117" rx="520" ry="260" fill="url(#light)"/>
+  <circle cx="860" cy="760" r="22" fill="#f8fafc"/>
+  <path d="M846 752 l14 -8 l14 8 l-5 15 h-18 z" fill="#0b1220" opacity="0.8"/>
+</svg>
