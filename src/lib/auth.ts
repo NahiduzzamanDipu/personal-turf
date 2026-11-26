@@ -131,7 +131,25 @@ export async function getUserFromToken(token: string | undefined): Promise<Curre
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const jar = await cookies();
-  return getUserFromToken(jar.get(SESSION_COOKIE)?.value);
+  const fromCookie = await getUserFromToken(jar.get(SESSION_COOKIE)?.value);
+  if (fromCookie) return fromCookie;
+  const auth = (await headers()).get("authorization");
+  return auth?.startsWith("Bearer tzk_") ? getUserFromApiKey(auth.slice(7)) : null;
+}
+
+/**
+ * Server-to-server API keys ("tzk_<prefix>_<secret>"). Scopes are permission keys.
+ * Actions are attributed to the staff user who created the key.
+ */
+export async function getUserFromApiKey(raw: string): Promise<CurrentUser | null> {
+  const m = raw.match(/^tzk_([a-z0-9]{8})_([\w-]{20,})$/);
+  if (!m) return null;
+  const key = await db.apiKey.findUnique({ where: { prefix: m[1] } });
+  if (!key || key.revokedAt || key.keyHash !== sha256(raw) || !key.createdById) return null;
+  const owner = await db.user.findUnique({ where: { id: key.createdById } });
+  if (!owner?.isActive) return null;
+  if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > 60_000) await db.apiKey.update({ where: { id: key.id }, data: { lastUsedAt: new Date() } }).catch(() => {});
+  return { id: owner.id, name: `API key: ${key.name}`, email: null, phone: null, roleKey: "api", roleName: "API key", permissions: new Set(key.scopes.split(",").filter(Boolean)), customerId: null, isStaff: true };
 }
 
 export function can(user: CurrentUser | null, perm: PermissionKey): boolean {
