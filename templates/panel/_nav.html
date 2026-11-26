@@ -1,0 +1,9 @@
+<nav class="flex-1 overflow-y-auto px-2 py-3" aria-label="Staff">
+  <ul class="space-y-0.5">
+    {% for href, label, ic in nav %}
+    {% with active=request.path|slice:":30" %}
+    <li><a href="{{ href }}" class="focus-ring flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition {% if href == nav_active %}bg-neon/10 text-neon{% else %}text-muted hover:bg-white/[0.04] hover:text-ink{% endif %}" {% if href == nav_active %}aria-current="page"{% endif %}>{% icon ic 'h-[18px] w-[18px] shrink-0' %}<span class="truncate">{{ label }}</span>{% if href == '/panel/notifications/' and unread %}<span class="ml-auto rounded-full bg-neon px-1.5 text-[11px] font-semibold text-neon-ink">{{ unread }}</span>{% endif %}</a></li>
+    {% endwith %}
+    {% endfor %}
+  </ul>
+</nav>

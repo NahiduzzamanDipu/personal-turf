@@ -1,0 +1,43 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}SMS Management{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div><h1 class="h-display text-xl sm:text-2xl">SMS Management</h1><p class="mt-1 text-sm text-muted">Queue-based delivery with retries and duplicate protection</p></div>
+    <div class="flex gap-2"><a href="/panel/c/templates/" class="btn btn-secondary">Templates</a><a href="/panel/integrations/" class="btn btn-secondary">Provider settings</a></div>
+  </div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card p-4"><p class="label">Provider</p><p class="mt-2 font-display text-lg font-semibold">{% if provider %}BulkSMSBD{% else %}Not configured{% endif %}</p><p class="mt-1 text-xs text-muted">{% if balance %}{% if balance.ok %}Balance: {{ balance.balance }}{% else %}{{ balance.error }}{% endif %}{% else %}Balance API not configured{% endif %}</p></div>
+    <div class="card p-4"><p class="label">Sent (30 days)</p><p class="mt-2 font-display text-2xl font-semibold">{{ counts.SENT|default:0 }}</p></div>
+    <div class="card p-4"><p class="label">Failed (30 days)</p><p class="mt-2 font-display text-2xl font-semibold text-bad">{{ counts.FAILED|default:0 }}</p></div>
+    <div class="card p-4"><p class="label">Queued / skipped</p><p class="mt-2 font-display text-2xl font-semibold text-warn">{{ counts.QUEUED|default:0 }} / {{ counts.SKIPPED|default:0 }}</p></div>
+  </div>
+  <div class="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+    <div>
+      <div class="mb-3 flex flex-wrap gap-2">
+        <a href="?" class="btn btn-sm {% if not status %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+        <a href="?status=SENT" class="btn btn-sm {% if status == 'SENT' %}btn-primary{% else %}btn-secondary{% endif %}">Sent</a>
+        <a href="?status=FAILED" class="btn btn-sm {% if status == 'FAILED' %}btn-primary{% else %}btn-secondary{% endif %}">Failed</a>
+        <a href="?status=QUEUED" class="btn btn-sm {% if status == 'QUEUED' %}btn-primary{% else %}btn-secondary{% endif %}">Queued</a>
+        <a href="?status=SKIPPED" class="btn btn-sm {% if status == 'SKIPPED' %}btn-primary{% else %}btn-secondary{% endif %}">Skipped</a>
+      </div>
+      <div class="card divide-y divide-line/60">
+        {% for l in logs %}
+        <div class="p-3.5 text-sm">
+          <div class="flex items-center justify-between gap-2"><p class="font-medium">{{ l.event }} <span class="text-muted">→ {{ l.recipient|masked }}</span></p><div class="flex items-center gap-1">{% if l.status == 'FAILED' or l.status == 'SKIPPED' %}<form method="post" action="/panel/notifications/{{ l.pk }}/retry/">{% csrf_token %}<input type="hidden" name="next" value="/panel/sms/"><button class="btn btn-ghost btn-sm">{% icon 'refresh' 'h-3.5 w-3.5' %} Retry</button></form>{% endif %}{% badge l.status %}</div></div>
+          <p class="mt-1 line-clamp-2 text-xs text-muted">{{ l.body }}</p>
+          <p class="mt-1 text-[11px] text-muted">{{ l.created_at|ddatetime }} · attempts {{ l.attempts }}{% if l.provider_ref %} · ref {{ l.provider_ref }}{% endif %}{% if l.error %} · {{ l.error }}{% endif %}</p>
+        </div>
+        {% empty %}<p class="p-6 text-center text-sm text-muted">No messages yet.</p>{% endfor %}
+      </div>
+    </div>
+    <form method="post" class="card h-fit space-y-3 p-5">{% csrf_token %}
+      <p class="font-semibold">Send test SMS</p>
+      {% if not provider %}<p class="text-sm text-warn">BulkSMSBD isn't configured yet — set the send URL, sender ID, success codes and API key under API & Integrations.</p>{% endif %}
+      <label class="flex flex-col gap-1.5"><span class="label">Mobile</span><input class="input" type="tel" name="phone" placeholder="01XXXXXXXXX" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Message</span><textarea class="input" name="message" rows="3" maxlength="480" required>Test message from the booking system.</textarea></label>
+      <button class="btn btn-primary w-full" {% if not provider %}disabled{% endif %}>{% icon 'send' 'h-4 w-4' %} Send</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

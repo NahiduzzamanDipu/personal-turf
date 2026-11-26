@@ -1,0 +1,72 @@
+{% extends "web/layout.html" %}
+{% load static %}
+{% block title %}Your booking · {{ biz.name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container-x max-w-2xl py-8">
+  <div class="mb-4 flex items-center justify-between"><h1 class="h-display text-2xl">Your booking</h1><a href="/account/" class="text-sm text-muted hover:text-ink">All bookings</a></div>
+  <div class="grid gap-4">
+    {% include "web/_booking_summary.html" %}
+    <a href="{{ map.directions }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">{% icon 'navigation' 'h-4 w-4' %} Directions to {{ biz.name }}</a>
+
+    {% if actions.can_reschedule or actions.can_cancel or actions.can_footage %}
+    <div class="grid gap-2 sm:grid-cols-2">
+      {% if actions.can_reschedule %}<button type="button" class="btn btn-secondary" data-open="resched">{% icon 'calendar' 'h-4 w-4' %} Reschedule</button>{% endif %}
+      {% if actions.can_cancel %}<button type="button" class="btn btn-danger" data-open="cancel-dlg">{% icon 'x' 'h-4 w-4' %} Cancel booking</button>{% endif %}
+      {% if actions.can_footage %}<button type="button" class="btn btn-primary sm:col-span-2" data-open="footage-dlg">{% icon 'video' 'h-4 w-4' %} Request match footage</button>{% endif %}
+    </div>
+    {% endif %}
+    {% if actions.can_cancel or actions.can_reschedule %}<p class="text-xs text-muted">Free changes until {{ actions.deadline|ddatetime }}.</p>{% endif %}
+
+    {% if footage %}
+    <div class="card divide-y divide-line/60">
+      <p class="p-4 font-semibold">Match footage</p>
+      {% for f in footage %}
+      <div class="flex items-center justify-between gap-3 p-4 text-sm">
+        <div><p class="font-medium">{{ f.get_segment_display }}</p><p class="text-xs text-muted">Requested {{ f.created_at|ddatetime }}{% if f.reject_reason %} · {{ f.reject_reason }}{% endif %}</p></div>
+        {% if f.status == 'READY' %}
+          <form data-ajax="/api/v1/footage/{{ f.pk }}/link" data-download>{% csrf_token %}<input type="hidden" name="access" value="{{ access }}"><button class="btn btn-primary btn-sm" type="submit">{% icon 'download' 'h-4 w-4' %} Download</button></form>
+        {% elif f.status == 'FAILED' %}<span class="badge badge-orange">being prepared by staff</span>
+        {% else %}{% badge f.status %}{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<dialog class="sheet" id="cancel-dlg">
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Cancel this booking?</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <form class="flex flex-1 flex-col" data-ajax="/api/v1/bookings/{{ b.pk }}/cancel" data-success="Booking cancelled" data-reload>
+    {% csrf_token %}<input type="hidden" name="access" value="{{ access }}">
+    <div class="flex-1 space-y-3 px-5 py-4 text-sm text-muted"><p>Your slot will be released immediately. If you paid an advance, a refund request is created according to our refund policy.</p><label class="flex flex-col gap-1.5"><span class="label">Reason (optional)</span><input class="input" name="reason" maxlength="300"></label></div>
+    <div class="flex gap-2 border-t border-line px-5 pb-safe pt-3"><button type="button" class="btn btn-secondary flex-1" data-close>Keep booking</button><button class="btn flex-1 bg-bad text-white" type="submit">Yes, cancel</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="footage-dlg">
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Request match footage</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <form class="flex flex-1 flex-col" data-ajax="/api/v1/bookings/{{ b.pk }}/footage" data-success="Footage requested. We'll SMS you when it's ready." data-reload>
+    {% csrf_token %}<input type="hidden" name="access" value="{{ access }}">
+    <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <p class="text-sm text-muted">We'll pull the CCTV recording for your booked time. Links expire after a few days, so download it once it's ready.</p>
+      <label class="flex flex-col gap-1.5"><span class="label">Which part?</span><select class="input" name="segment" id="seg"><option value="FULL">Full match</option><option value="FIRST_HALF">First half</option><option value="SECOND_HALF">Second half</option><option value="CUSTOM">Custom time range</option></select></label>
+      <div class="grid grid-cols-2 gap-3" id="seg-custom" hidden>
+        <label class="flex flex-col gap-1.5"><span class="label">From</span><input class="input" type="datetime-local" name="customStart" data-iso></label>
+        <label class="flex flex-col gap-1.5"><span class="label">To</span><input class="input" type="datetime-local" name="customEnd" data-iso></label>
+      </div>
+      {% if cameras|length > 1 %}<fieldset><legend class="label mb-2">Cameras (optional)</legend>{% for c in cameras %}<label class="flex items-center gap-2 text-sm"><input class="check" type="checkbox" name="channelIds" value="{{ c.id }}" data-list> {{ c.name }}</label>{% endfor %}</fieldset>{% endif %}
+      <label class="flex flex-col gap-1.5"><span class="label">Note (optional)</span><textarea class="input" name="note" rows="2" placeholder="e.g. the goal around 9:40 PM"></textarea></label>
+    </div>
+    <div class="border-t border-line px-5 pb-safe pt-3"><button class="btn btn-primary btn-lg w-full" type="submit">Submit request</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet sheet-wide" id="resched">
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Reschedule</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <div class="flex-1 overflow-y-auto px-5 py-4"><div class="scroll-x mb-4" id="rs-dates"></div><div id="rs-slots"><p class="text-sm text-muted">Pick a date.</p></div></div>
+  <div class="border-t border-line px-5 pb-safe pt-3"><button type="button" class="btn btn-primary btn-lg w-full" id="rs-save" disabled>Select slots</button></div>
+</dialog>
+{{ reschedule_cfg|json_script:"rs-config" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/reschedule.js' %}" defer></script>{% endblock %}

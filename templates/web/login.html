@@ -1,0 +1,20 @@
+{% extends "web/layout.html" %}
+{% block title %}Sign in · {{ biz.name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container-x flex justify-center py-12">
+  <div class="w-full max-w-sm">
+    <h1 class="h-display text-2xl">Welcome back</h1>
+    <p class="mb-6 mt-1 text-sm text-muted">Sign in to see your bookings and request match footage. Staff use the same page.</p>
+    {% if error %}<p class="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="grid gap-3" novalidate>
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <label class="flex flex-col gap-1.5"><span class="label">Email or mobile</span><input class="input" name="identifier" autocomplete="username" value="{{ form.identifier.value|default:'' }}" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Password</span><input class="input" type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-lg mt-1" type="submit">Sign in</button>
+    </form>
+    <p class="mt-6 text-center text-sm text-muted">New here? <a href="/register/{% if next %}?next={{ next|urlencode }}{% endif %}" class="font-semibold text-neon">Create an account</a></p>
+    <p class="mt-2 text-center text-sm text-muted">Booked as a guest? <a href="/booking/lookup/" class="font-semibold text-neon">Find your booking</a></p>
+  </div>
+</div>
+{% endblock %}

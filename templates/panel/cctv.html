@@ -1,0 +1,88 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}CCTV & Footage{% endblock %}
+{% block content %}
+<h1 class="h-display text-xl sm:text-2xl">CCTV & Match Footage</h1>
+<p class="mb-5 mt-1 text-sm text-muted">Approval {% if s|get_item:"cctv.requireApproval" %}required{% else %}automatic{% endif %} · buffer −{{ s|get_item:"cctv.bufferBeforeMinutes" }}/+{{ s|get_item:"cctv.bufferAfterMinutes" }} min · links expire after {{ s|get_item:"cctv.linkTtlHours" }} h · retention {{ s|get_item:"cctv.retentionDays" }} days</p>
+<div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+  {% if can_requests %}<a href="?tab=requests" role="tab" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'requests' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Footage requests</a>{% endif %}
+  {% if can_devices %}<a href="?tab=devices" role="tab" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'devices' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Devices & cameras</a>{% endif %}
+</div>
+
+{% if tab == 'requests' and can_requests %}
+<div class="grid gap-3">
+  {% for r in requests %}
+  <div class="card p-4">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="font-medium">{{ r.customer.name }} · <a href="/panel/bookings/{{ r.booking_id }}/" class="font-mono text-neon">{{ r.booking.code }}</a></p>
+        <p class="text-xs text-muted">{{ r.booking.resource_name }} · {{ r.get_segment_display }} · {% trange r.starts_at r.ends_at %} · requested {{ r.created_at|ddatetime }}</p>
+        {% if r.note %}<p class="mt-1 text-sm">“{{ r.note }}”</p>{% endif %}
+        {% if r.admin_note %}<p class="mt-2 whitespace-pre-line rounded-lg bg-raised/60 p-2 text-xs text-muted">{{ r.admin_note }}</p>{% endif %}
+        {% if r.reject_reason %}<p class="mt-1 text-xs text-muted">Rejected: {{ r.reject_reason }}</p>{% endif %}
+      </div>
+      <div class="flex flex-col items-end gap-2">
+        <span>{% badge r.status %}{% if r.mode == 'ADMIN_ASSISTED' %} <span class="badge badge-gray">manual</span>{% endif %}</span>
+        <div class="flex flex-wrap justify-end gap-2">
+          {% if r.status == 'REQUESTED' or r.status == 'PENDING_REVIEW' %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="request" value="{{ r.pk }}"><button class="btn btn-primary btn-sm">{% icon 'check' 'h-4 w-4' %} Approve</button></form>
+            <form method="post" class="flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="request" value="{{ r.pk }}"><input class="input h-9 w-40 text-sm" name="reason" placeholder="Reason" required><button class="btn btn-danger btn-sm">Reject</button></form>
+          {% endif %}
+          {% if r.status == 'FAILED' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="retry"><input type="hidden" name="request" value="{{ r.pk }}"><button class="btn btn-secondary btn-sm">{% icon 'refresh' 'h-4 w-4' %} Retry auto</button></form>{% endif %}
+          {% if r.status in 'FAILED,APPROVED,SEARCHING,PROCESSING' %}
+            <form method="post" enctype="multipart/form-data" class="flex items-center gap-1">{% csrf_token %}<input type="hidden" name="action" value="upload"><input type="hidden" name="request" value="{{ r.pk }}"><input type="file" name="file" accept="video/mp4,video/webm,video/quicktime" class="max-w-[180px] text-xs" required><button class="btn btn-secondary btn-sm">{% icon 'upload' 'h-4 w-4' %} Upload</button></form>
+          {% endif %}
+          {% if r.status == 'READY' %}<span class="text-xs text-muted">{{ r.nfiles }} file{{ r.nfiles|pluralize }} ready</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}<div class="rounded-2xl border border-dashed border-line p-10 text-center"><p class="font-semibold">No footage requests</p><p class="mt-1 text-sm text-muted">Customers request match footage from completed bookings.</p></div>{% endfor %}
+</div>
+{% endif %}
+
+{% if tab == 'devices' and can_devices %}
+<div class="space-y-5">
+  <div class="flex justify-end"><button type="button" class="btn btn-primary" data-open="nvr-new">{% icon 'plus' 'h-4 w-4' %} Add NVR</button></div>
+  {% for n in nvrs %}
+  <div class="card p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div><p class="flex items-center gap-2 font-semibold">{{ n.name }} {% badge n.status %}</p><p class="text-xs text-muted">{{ n.protocol }}://{{ n.host }}:{{ n.port }} · user {{ n.username }} · {{ n.model|default:"model unknown" }}{% if n.firmware %} · fw {{ n.firmware }}{% endif %}{% if n.last_checked_at %} · checked {{ n.last_checked_at|ddatetime }}{% endif %}</p>{% if n.last_error %}<p class="mt-1 text-xs text-bad">{{ n.last_error }}</p>{% endif %}</div>
+      <div class="flex gap-2">
+        <form method="post">{% csrf_token %}<input type="hidden" name="tab" value="devices"><input type="hidden" name="action" value="nvr_test"><input type="hidden" name="nvr" value="{{ n.pk }}"><button class="btn btn-primary btn-sm">{% icon 'refresh' 'h-4 w-4' %} Test connection</button></form>
+        <button type="button" class="btn btn-secondary btn-sm" data-open="nvr-{{ n.pk }}">Edit</button>
+        <form method="post" data-confirm="Remove {{ n.name }}? Its channels and turf mappings are removed too.">{% csrf_token %}<input type="hidden" name="tab" value="devices"><input type="hidden" name="action" value="nvr_delete"><input type="hidden" name="nvr" value="{{ n.pk }}"><button class="btn btn-danger btn-sm">Remove</button></form>
+      </div>
+    </div>
+    <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+      <div class="rounded-xl border px-3 py-2 {% if n.capabilities.deviceInfo %}border-ok/30 text-ok{% else %}border-line text-muted{% endif %}">{% if n.capabilities.deviceInfo %}✓{% else %}—{% endif %} Device info</div>
+      <div class="rounded-xl border px-3 py-2 {% if n.capabilities.channelList %}border-ok/30 text-ok{% else %}border-line text-muted{% endif %}">{% if n.capabilities.channelList %}✓{% else %}—{% endif %} Channel list</div>
+      <div class="rounded-xl border px-3 py-2 {% if n.capabilities.recordSearch %}border-ok/30 text-ok{% else %}border-line text-muted{% endif %}">{% if n.capabilities.recordSearch %}✓{% else %}—{% endif %} Recording search</div>
+      <div class="rounded-xl border px-3 py-2 {% if n.capabilities.download %}border-ok/30 text-ok{% else %}border-line text-muted{% endif %}">{% if n.capabilities.download %}✓{% else %}—{% endif %} Clip export</div>
+    </div>
+    {% if n.capabilities.notes %}<ul class="mt-2 list-disc pl-5 text-xs text-muted">{% for x in n.capabilities.notes %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if n.status == 'ONLINE' and not n.capabilities.download %}<p class="mt-2 text-xs text-warn">Automatic export isn't available on this device; requests fall back to admin-assisted export (export manually, then upload the clip).</p>{% endif %}
+    {% if n.channels.all %}<div class="mt-4 divide-y divide-line/50 rounded-xl border border-line/60">{% for ch in n.channels.all %}<form method="post" class="flex items-center justify-between gap-3 px-3 py-2 text-sm">{% csrf_token %}<input type="hidden" name="tab" value="devices"><input type="hidden" name="action" value="channel"><input type="hidden" name="channel" value="{{ ch.pk }}"><input type="hidden" name="enabled" value="{% if ch.is_enabled %}0{% else %}1{% endif %}"><span>CH{{ ch.channel_no }} · {{ ch.name }}</span><button class="badge {% if ch.is_enabled %}badge-green{% else %}badge-gray{% endif %}">{% if ch.is_enabled %}enabled{% else %}disabled{% endif %}</button></form>{% endfor %}</div>{% endif %}
+    {% if n.logs.all %}<details class="mt-3 text-xs"><summary class="cursor-pointer text-muted">Connection log</summary><ul class="mt-2 space-y-1">{% for l in n.logs.all|slice:":10" %}<li class="{% if l.level == 'ERROR' %}text-bad{% else %}text-muted{% endif %}">{{ l.created_at|ddatetime }} · {{ l.message }}</li>{% endfor %}</ul></details>{% endif %}
+  </div>
+  {% include "panel/_nvr_form.html" with n=n dlg_id=n.pk %}
+  {% empty %}<div class="rounded-2xl border border-dashed border-line p-10 text-center"><p class="font-semibold">No NVR connected</p><p class="mt-1 text-sm text-muted">Add your Hikvision NVR's LAN or VPN address. Credentials are encrypted and never sent to the browser.</p></div>{% endfor %}
+  {% include "panel/_nvr_form.html" with n=None dlg_id="new" %}
+
+  {% if turfs and channels %}
+  <div class="card p-5">
+    <p class="mb-1 font-semibold">Camera ↔ turf mapping</p>
+    <p class="mb-4 text-sm text-muted">Footage requests pull from cameras mapped to the booked turf. The primary camera is used when the customer doesn't choose.</p>
+    <div class="grid gap-5">
+      {% for t in turfs %}
+      <form method="post" class="space-y-2">{% csrf_token %}<input type="hidden" name="tab" value="devices"><input type="hidden" name="action" value="mapping"><input type="hidden" name="facility" value="{{ t.pk }}">
+        <p class="text-sm font-medium">{{ t.name }}</p>
+        <div class="flex flex-wrap gap-2">{% for ch in channels %}<label class="chip h-9 cursor-pointer px-3 text-xs has-[:checked]:border-neon has-[:checked]:bg-neon/10 has-[:checked]:text-neon"><input type="checkbox" class="sr-only" name="channels" value="{{ ch.pk }}" {% if ch.pk in t.mapped %}checked{% endif %}>{{ ch.nvr.name }} · CH{{ ch.channel_no }} {{ ch.name }}</label>{% endfor %}</div>
+        <div class="flex gap-2"><select class="input h-9 max-w-xs text-sm" name="primary" aria-label="Primary camera"><option value="">Primary: first selected</option>{% for ch in channels %}<option value="{{ ch.pk }}" {% if t.mapped|get_item:ch.pk %}selected{% endif %}>Primary: CH{{ ch.channel_no }} {{ ch.name }}</option>{% endfor %}</select><button class="btn btn-secondary btn-sm">Save</button></div>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

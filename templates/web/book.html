@@ -1,0 +1,16 @@
+{% extends "web/layout.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Book a turf" %} · {{ biz.name }}{% endblock %}
+{% block description %}Check live turf availability by Morning, Evening, Night and Midnight sessions and book instantly.{% endblock %}
+{% block content %}
+<div class="container-x py-6 sm:py-10">
+  <h1 class="h-display mb-1 text-2xl sm:text-3xl">{% translate "Book a turf" %}</h1>
+  <p class="mb-6 text-sm text-muted">{% translate "Pick a pitch, a date and your time. Slots are held for you while you check out." %}</p>
+  {% if has_resources %}
+    {% include "web/_booking_flow.html" %}
+  {% else %}
+    <div class="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-12 text-center"><p class="font-semibold">{% translate "Online booking is not open yet" %}</p><p class="mt-1 text-sm text-muted">{% translate "Please call us to reserve." %}</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/booking.js' %}" defer></script>{% endblock %}

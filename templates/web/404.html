@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Not found · {{ biz.name }}{% endblock %}
+{% block body %}
+<div class="turf-lines grid min-h-dvh place-items-center px-6 text-center">
+  <div>
+    <p class="font-display text-7xl font-semibold text-neon">404</p>
+    <h1 class="h-display mt-3 text-2xl">Off the pitch</h1>
+    <p class="mt-2 text-muted">That page doesn't exist or you don't have access to it.</p>
+    <a href="/" class="btn btn-primary mt-6">Back home</a>
+  </div>
+</div>
+{% endblock %}

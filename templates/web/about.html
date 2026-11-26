@@ -1,0 +1,29 @@
+{% extends "web/layout.html" %}
+{% load i18n %}
+{% block title %}{% translate "About us" %} · {{ biz.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "About" %}</p>
+  <h1 class="h-display text-3xl">{{ biz.name }}</h1>
+  <p class="mb-8 mt-2 text-muted">{{ biz.tagline }}</p>
+  <div class="grid gap-8 lg:grid-cols-2">
+    <div class="space-y-4 text-[15px] leading-relaxed text-muted">
+      <p>We built {{ biz.name }} because good football in the city deserved better than cracked concrete and phone-call bookings. Every pitch uses shock-absorbing underlay, every slot is bookable online, and every match can be replayed from our CCTV.</p>
+      <p>Next to the pitches, the gaming zone gives teams somewhere to settle the rematch — on PS5, a direct-drive racing rig or in VR.</p>
+      <div class="grid grid-cols-3 gap-3 pt-2">
+        <div class="card p-4"><p class="font-display text-3xl font-semibold text-ink">{{ turf_count }}</p><p class="text-xs">Bookable pitches</p></div>
+        <div class="card p-4"><p class="font-display text-3xl font-semibold text-ink">{{ setup_count }}</p><p class="text-xs">Gaming stations</p></div>
+        <div class="card p-4"><p class="font-display text-3xl font-semibold text-ink">{{ sports|length }}</p><p class="text-xs">Sports</p></div>
+      </div>
+      <p class="pt-2 text-sm">Sports: {{ sports|join:" · "|default:"Football" }}</p>
+    </div>
+    <div class="grid grid-cols-2 gap-2">{% for g in gallery %}<div class="aspect-square rounded-2xl bg-raised bg-cover bg-center" style="background-image:url('{{ g.thumb_url|default:g.url }}')" role="img" aria-label="{{ g.alt|default:g.title }}"></div>{% endfor %}</div>
+  </div>
+  <div class="mt-12 grid gap-3 md:grid-cols-3">
+    <div class="card p-5"><span class="text-neon">{% icon 'zap' %}</span><p class="mt-3 font-semibold">Mission</p><p class="mt-1 text-sm text-muted">Make it effortless to play — real-time booking, fair pricing and a pitch that's ready when you arrive.</p></div>
+    <div class="card p-5"><span class="text-neon">{% icon 'trophy' %}</span><p class="mt-3 font-semibold">Vision</p><p class="mt-1 text-sm text-muted">Become Dhaka's home ground for grassroots football and competitive gaming.</p></div>
+    <div class="card p-5"><span class="text-neon">{% icon 'users' %}</span><p class="mt-3 font-semibold">Team</p><p class="mt-1 text-sm text-muted">Groundskeepers, front-desk staff and gaming hosts on every shift, plus first-aid trained supervisors.</p></div>
+  </div>
+  <div class="mt-10 flex gap-3"><a href="/book/" class="btn btn-primary">Book a turf</a><a href="/contact/" class="btn btn-secondary">Visit us</a></div>
+</div>
+{% endblock %}

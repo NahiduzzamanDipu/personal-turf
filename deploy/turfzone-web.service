@@ -1,0 +1,13 @@
+[Unit]
+Description=Turf & Gaming platform (gunicorn)
+After=network.target mysql.service
+
+[Service]
+User=turfzone
+WorkingDirectory=/srv/turfzone
+EnvironmentFile=/srv/turfzone/.env
+ExecStart=/srv/turfzone/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 120
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

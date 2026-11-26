@@ -1,0 +1,6 @@
+Django>=6.0,<6.1
+mysqlclient>=2.2.1
+requests>=2.32
+cryptography>=44
+python-dotenv>=1.0
+gunicorn>=23 ; sys_platform != "win32"

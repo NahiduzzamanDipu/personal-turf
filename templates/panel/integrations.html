@@ -1,0 +1,90 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}API & Integrations{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div><h1 class="h-display text-xl sm:text-2xl">API & Integrations</h1><p class="mt-1 text-sm text-muted">Provider adapters, credentials, health, request logs, webhooks and API keys</p></div>
+  <a href="/developers/" class="btn btn-secondary">API docs</a>
+</div>
+<div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+  
+  <a href="?tab=integrations" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'integrations' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Integrations</a>
+  <a href="?tab=logs" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'logs' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">API logs</a>
+  <a href="/panel/c/webhooks/" class="-mb-px flex h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted">Webhooks</a>
+  <a href="?tab=keys" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'keys' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">API keys</a>
+</div>
+
+{% if tab == 'integrations' %}
+<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+  {% for it in items %}{% with r=it.row d=it.def %}
+  <div class="card flex flex-col p-4">
+    <div class="flex items-start justify-between gap-2">
+      <div><p class="font-semibold">{{ r.name }}</p><p class="text-xs text-muted">{{ r.provider }} · {{ r.category|lower }}</p></div>
+      <div class="flex flex-col items-end gap-1">{% if r.is_enabled %}{% badge r.status %}{% else %}<span class="badge badge-gray">disabled</span>{% endif %}{% if d.readiness == 'AWAITING_CREDENTIALS' and r.status == 'UNCONFIGURED' %}<span class="badge badge-orange">needs credentials</span>{% endif %}{% if d.readiness == 'FUTURE' %}<span class="badge badge-gray">future-ready</span>{% endif %}</div>
+    </div>
+    <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
+      <div><dt class="text-muted">Requests</dt><dd>{{ r.request_count }}</dd></div>
+      <div><dt class="text-muted">Errors</dt><dd class="{% if r.error_count %}text-bad{% endif %}">{{ r.error_count }}</dd></div>
+      <div><dt class="text-muted">Last success</dt><dd>{{ r.last_success_at|ddatetime }}</dd></div>
+      <div><dt class="text-muted">Environment</dt><dd>{{ r.environment }}</dd></div>
+    </dl>
+    {% if r.last_error %}<p class="mt-2 line-clamp-2 text-xs text-bad">Last error: {{ r.last_error }}</p>{% endif %}
+    <div class="mt-auto flex gap-2 pt-4">
+      {% if d.readiness != 'FUTURE' %}
+        {% if d.config or d.secrets %}<button type="button" class="btn btn-secondary btn-sm" data-open="int-{{ forloop.counter }}">Configure</button>{% endif %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="test"><input type="hidden" name="key" value="{{ r.key }}"><button class="btn btn-ghost btn-sm">{% icon 'refresh' 'h-4 w-4' %} Test</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% if d.config or d.secrets %}
+  <dialog class="sheet sheet-wide" id="int-{{ forloop.counter }}">
+    <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">{{ r.name }}</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+    <form method="post" class="flex flex-1 flex-col">{% csrf_token %}<input type="hidden" name="action" value="save"><input type="hidden" name="key" value="{{ r.key }}">
+      <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <p class="rounded-xl border border-line bg-raised/40 p-3 text-sm text-muted">{{ d.docs }}</p>
+        <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" class="check" name="enabled" {% if r.is_enabled %}checked{% endif %}> Enabled</label>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5"><span class="label">Environment</span><select class="input" name="environment"><option value="production" {% if r.environment == 'production' %}selected{% endif %}>Production</option><option value="sandbox" {% if r.environment == 'sandbox' %}selected{% endif %}>Sandbox / test</option></select></label>
+          <label class="flex flex-col gap-1.5"><span class="label">Timeout (ms)</span><input class="input" type="number" name="timeout_ms" value="{{ r.timeout_ms }}" min="1000" max="120000"></label>
+        </div>
+        {% for c in d.config %}<label class="flex flex-col gap-1.5"><span class="label">{{ c.1 }}</span><input class="input" name="cfg_{{ c.0 }}" value="{{ r.config|get_item:c.0|default:'' }}" placeholder="{{ c.2 }}">{% if c.2 %}<span class="text-xs text-muted">{{ c.2 }}</span>{% endif %}</label>{% endfor %}
+        {% for s in d.secrets %}<label class="flex flex-col gap-1.5"><span class="label">{{ s.1 }}</span><input class="input" type="password" autocomplete="new-password" name="sec_{{ s.0 }}" placeholder="{% if it.secrets_set|get_item:s.0 %}•••••••• (stored){% endif %}"><span class="text-xs text-muted">{% if it.secrets_set|get_item:s.0 %}Stored encrypted. Leave blank to keep it.{% else %}Not set{% endif %}</span></label>{% endfor %}
+      </div>
+      <div class="border-t border-line px-5 pb-safe pt-3"><button class="btn btn-primary w-full">Save</button></div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% endwith %}{% endfor %}
+</div>
+{% elif tab == 'logs' %}
+<div class="mb-3 flex flex-wrap gap-2 text-sm">
+  <a href="?tab=logs" class="btn btn-sm {% if not g.provider and not g.failed %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+  <a href="?tab=logs&failed=1" class="btn btn-sm {% if g.failed %}btn-primary{% else %}btn-secondary{% endif %}">Failures</a>
+  {% for p in providers %}<a href="?tab=logs&provider={{ p }}" class="btn btn-sm {% if g.provider == p %}btn-primary{% else %}btn-secondary{% endif %}">{{ p }}</a>{% endfor %}
+</div>
+<div class="card overflow-x-auto">
+  <table class="table min-w-[780px] text-xs">
+    <thead><tr><th>Time</th><th>Provider</th><th>Action</th><th>Method</th><th>Status</th><th>ms</th><th>Retry</th><th>Error / request ID</th></tr></thead>
+    <tbody>{% for l in logs %}<tr><td class="whitespace-nowrap">{{ l.created_at|ddatetime }}</td><td>{{ l.provider }}</td><td class="max-w-[200px] truncate" title="{{ l.endpoint }}">{{ l.action }}</td><td>{{ l.method }}</td><td><span class="badge {% if l.success %}badge-green{% else %}badge-red{% endif %}">{{ l.status_code|default:"—" }}</span></td><td class="tabular-nums">{{ l.duration_ms }}</td><td>{{ l.retry_count }}</td><td class="max-w-[260px] truncate text-muted" title="{{ l.error|default:l.request_id }}">{{ l.error|default:l.request_id }}</td></tr>{% empty %}<tr><td colspan="8" class="py-8 text-center text-muted">No API calls logged yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+<p class="mt-2 text-xs text-muted">Credentials, tokens and passwords are redacted before logging. Latest 100 entries.</p>
+{% elif tab == 'keys' %}
+{% if new_key %}<div class="card mb-4 border-warn/40 p-4"><p class="text-sm text-warn">Copy this key now. It will not be shown again.</p><input class="input mt-2 font-mono text-xs" readonly value="{{ new_key }}"><p class="mt-2 text-xs text-muted">Send as <code>Authorization: Bearer &lt;key&gt;</code>.</p></div>{% endif %}
+<div class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+  <div class="card divide-y divide-line/60">
+    {% for k in keys %}
+    <div class="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+      <div class="min-w-0"><p class="font-medium">{{ k.name }} <span class="font-mono text-xs text-muted">tzk_{{ k.prefix }}_…</span></p><p class="truncate text-xs text-muted">{{ k.scopes|join:" · " }}</p><p class="text-xs text-muted">by {{ k.created_by.name }} · {{ k.created_at|ddatetime }}{% if k.last_used_at %} · last used {{ k.last_used_at|ddatetime }}{% else %} · never used{% endif %}</p></div>
+      {% if k.revoked_at %}<span class="badge badge-gray">revoked</span>{% else %}<form method="post" data-confirm="Revoke this key? Integrations using it stop working immediately.">{% csrf_token %}<input type="hidden" name="tab" value="keys"><input type="hidden" name="action" value="key_revoke"><input type="hidden" name="id" value="{{ k.pk }}"><button class="btn btn-danger btn-sm">Revoke</button></form>{% endif %}
+    </div>
+    {% empty %}<p class="p-6 text-center text-sm text-muted">No API keys yet.</p>{% endfor %}
+  </div>
+  <form method="post" class="card h-fit space-y-3 p-5">{% csrf_token %}<input type="hidden" name="tab" value="keys"><input type="hidden" name="action" value="key_create">
+    <p class="font-semibold">New API key</p>
+    <label class="flex flex-col gap-1.5"><span class="label">Name</span><input class="input" name="name" placeholder="Accounting sync" required></label>
+    <fieldset><legend class="label mb-2">Scopes</legend><div class="flex flex-wrap gap-1.5">{% for k, l in scopes %}<label class="chip h-8 cursor-pointer px-2.5 text-[11px] has-[:checked]:border-neon has-[:checked]:bg-neon/10 has-[:checked]:text-neon" title="{{ l }}"><input type="checkbox" class="sr-only" name="scopes" value="{{ k }}">{{ k }}</label>{% endfor %}</div></fieldset>
+    <button class="btn btn-primary w-full">{% icon 'key' 'h-4 w-4' %} Create key</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+{% load i18n %}
+{{ flow|json_script:"flow-config" }}
+<div id="booking-flow" class="pb-32" data-admin="{% if admin %}1{% endif %}">
+  {% if flow.type == "GAMING" %}
+  <section class="mb-6" id="bf-games-section">
+    <h2 class="mb-3 flex items-center gap-2.5 font-display text-base font-semibold"><span class="grid h-6 w-6 place-items-center rounded-full bg-neon/15 text-xs text-neon">1</span>{% translate "Choose a game" %}</h2>
+    <div class="scroll-x -mx-4 mb-3 px-4" id="bf-cats" role="tablist" aria-label="Game category"></div>
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" id="bf-games"></div>
+  </section>
+  {% endif %}
+
+  <section class="mb-6" id="bf-res-section" {% if flow.type == "GAMING" %}hidden{% endif %}>
+    <h2 class="mb-3 flex items-center gap-2.5 font-display text-base font-semibold"><span class="grid h-6 w-6 place-items-center rounded-full bg-neon/15 text-xs text-neon">{% if flow.type == "GAMING" %}2{% else %}1{% endif %}</span>{% if flow.type == "GAMING" %}{% translate "Choose a setup" %}{% else %}{% translate "Choose your turf" %}{% endif %}</h2>
+    <div class="scroll-x -mx-4 px-4" id="bf-resources"></div>
+  </section>
+
+  <div id="bf-time" hidden>
+    <section class="mb-5">
+      <h2 class="mb-3 flex items-center gap-2.5 font-display text-base font-semibold"><span class="grid h-6 w-6 place-items-center rounded-full bg-neon/15 text-xs text-neon">{% if flow.type == "GAMING" %}3{% else %}2{% endif %}</span>{% translate "Pick a date" %}</h2>
+      <div class="scroll-x -mx-4 px-4" id="bf-dates" role="listbox" aria-label="Date"></div>
+    </section>
+    <section>
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="flex items-center gap-2.5 font-display text-base font-semibold"><span class="grid h-6 w-6 place-items-center rounded-full bg-neon/15 text-xs text-neon">{% if flow.type == "GAMING" %}4{% else %}3{% endif %}</span>{% translate "Select time" %}</h2>
+        <span class="text-xs text-muted" id="bf-rules"></span>
+      </div>
+      <div class="scroll-x -mx-4 px-4 pb-1" id="bf-sessions" role="tablist" aria-label="Session"></div>
+      <ul class="my-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted" aria-label="Slot colours">
+        <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-ok"></span>Available</li>
+        <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-info"></span>Selected</li>
+        <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-warn"></span>Pending</li>
+        <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-bad"></span>Booked</li>
+        <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-muted/50"></span>Unavailable</li>
+      </ul>
+      <div id="bf-slots" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div id="bf-cta" class="fixed inset-x-0 {% if admin %}bottom-0 lg:left-64{% else %}bottom-16 lg:bottom-0{% endif %} z-40 border-t border-line/70 bg-bg/95 backdrop-blur-xl" hidden>
+    <div class="container-x flex items-center gap-3 py-3">
+      <div class="min-w-0 flex-1" id="bf-summary"><p class="text-sm text-muted">{% translate "Select one or more slots" %}</p></div>
+      <button type="button" class="btn btn-primary btn-lg" id="bf-continue" disabled>{% translate "Continue" %}</button>
+    </div>
+  </div>
+</div>
+
+<dialog class="sheet" id="bf-checkout" aria-labelledby="bf-checkout-title">
+  <div class="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-line md:hidden"></div>
+  <div class="flex items-center justify-between gap-3 px-5 pb-3 pt-3 md:pt-5">
+    <h2 class="h-display text-lg" id="bf-checkout-title">{% if admin %}{% translate "New booking" %}{% else %}{% translate "Confirm booking" %}{% endif %}</h2>
+    <button type="button" class="focus-ring grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-ink" data-close aria-label="Close">{% icon 'x' %}</button>
+  </div>
+  <form id="bf-form" class="flex min-h-0 flex-1 flex-col" novalidate>
+    <div class="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
+      <div id="bf-hold" class="flex items-center gap-2 rounded-xl border border-line bg-raised/50 px-3 py-2 text-sm text-muted" {% if admin %}hidden{% endif %}>{% icon 'timer' 'h-4 w-4' %}<span>{% translate "Slots held for you" %} · <span id="bf-countdown">10:00</span></span></div>
+      <div class="card space-y-2.5 p-4 text-sm" id="bf-quote"></div>
+      <div class="grid gap-3">
+        <label class="flex flex-col gap-1.5"><span class="label">{% translate "Full name" %}</span><input class="input" name="name" autocomplete="name" required><span class="field-error" data-error="name"></span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">{% translate "Mobile number" %}</span><input class="input" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required><span class="text-xs text-muted">{% translate "Booking confirmation is sent by SMS" %}</span><span class="field-error" data-error="phone"></span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">{% translate "Email (optional)" %}</span><input class="input" name="email" type="email" autocomplete="email"><span class="field-error" data-error="email"></span></label>
+        <label class="flex flex-col gap-1.5" id="bf-players-wrap" hidden><span class="label">{% translate "Players" %}</span><input class="input" name="players" type="number" inputmode="numeric" min="1" max="30"></label>
+      </div>
+      <div>
+        <p class="label mb-1.5">{% translate "Coupon" %}</p>
+        <div class="flex gap-2"><input class="input uppercase" name="coupon" placeholder="Enter code" aria-label="Coupon code"><button type="button" class="btn btn-secondary" id="bf-apply">{% translate "Apply" %}</button></div>
+      </div>
+      <fieldset>
+        <legend class="label mb-2">{% translate "Payment method" %}</legend>
+        <div class="grid grid-cols-2 gap-2" id="bf-methods"></div>
+        <div class="mt-3 space-y-3 rounded-xl border border-line bg-raised/40 p-3 text-sm" id="bf-pay-extra" hidden>
+          <p class="text-muted" id="bf-instructions"></p>
+          <label class="flex flex-col gap-1.5"><span class="label">{% translate "Transaction ID" %}</span><input class="input" name="reference" placeholder="e.g. 9BX7K2LQ1M" autocapitalize="characters"><span class="field-error" data-error="reference"></span></label>
+        </div>
+      </fieldset>
+      {% if admin %}
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1.5"><span class="label">Source</span><select class="input" name="source"><option value="PHONE">Phone</option><option value="WALK_IN">Walk-in</option><option value="ADMIN">Admin</option></select></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Initial status</span><select class="input" name="status"><option>CONFIRMED</option><option>RESERVED</option><option>PENDING</option></select></label>
+      </div>
+      {% endif %}
+      <label class="flex flex-col gap-1.5"><span class="label">{% translate "Note (optional)" %}</span><textarea class="input" name="note" rows="2" maxlength="500"></textarea></label>
+      {% if not admin and not flow.me %}<p class="text-xs text-muted">{% translate "Have an account?" %} <a class="text-neon" href="/login/?next={{ request.path }}">{% translate "Sign in" %}</a> {% translate "to track bookings and request match footage." %}</p>{% endif %}
+    </div>
+    <div class="space-y-2 border-t border-line px-5 pb-safe pt-3">
+      <div class="flex items-center justify-between text-sm"><span class="text-muted" id="bf-pay-label">Total</span><span class="font-display text-lg font-semibold" id="bf-total">—</span></div>
+      <button class="btn btn-primary btn-lg w-full" type="submit" id="bf-submit">{% if admin %}{% translate "Create booking" %}{% else %}{% translate "Confirm booking" %}{% endif %}</button>
+    </div>
+  </form>
+</dialog>
+
+<template id="bf-done-tpl">
+  <div class="mx-auto max-w-lg animate-rise py-6">
+    <div class="card overflow-hidden">
+      <div class="turf-lines bg-neon/10 p-6 text-center">
+        <div class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-neon text-neon-ink">{% icon 'check' 'h-7 w-7' %}</div>
+        <h2 class="h-display mt-4 text-2xl" data-f="title"></h2>
+        <p class="mt-1 text-sm text-muted" data-f="sub"></p>
+      </div>
+      <dl class="space-y-3 p-5 text-sm" data-f="rows"></dl>
+      <div class="grid gap-2 p-5 pt-0">
+        <a class="btn btn-primary" data-f="view">{% translate "View booking" %}</a>
+        <a class="btn btn-secondary" href="/contact/">{% icon 'map-pin' 'h-4 w-4' %} {% translate "Directions to venue" %}</a>
+      </div>
+    </div>
+  </div>
+</template>

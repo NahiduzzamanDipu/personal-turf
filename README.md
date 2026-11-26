@@ -1,29 +1,43 @@
 # Turf & Gaming Zone Platform
 
-A booking and management platform for a sports turf with a gaming zone, built for Bangladesh (BDT ৳, Asia/Dhaka, Bengali/English, +880 numbers).
+A booking and management platform for a sports turf with a gaming zone, built for Bangladesh: BDT (৳), Asia/Dhaka time, Bengali/English, +880 mobile numbers.
 
-Customers browse the venue, check live slot availability, book a turf or gaming station, pay by cash or mobile money, get an SMS confirmation, find the venue on Google Maps, and request the CCTV recording of their match afterwards. Staff run everything from a role-based admin panel.
+Customers browse the venue, check live slot availability, book a turf or gaming station, pay by cash or mobile money, get an SMS confirmation, find the venue on Google Maps, and request the CCTV recording of their match afterwards. Staff run everything from a role-based staff panel.
 
-**Stack:** Next.js 15 (App Router, React 19, TypeScript) · Prisma ORM · SQLite (dev) / PostgreSQL (prod) · Tailwind CSS with a custom design system · Zod validation · DB-backed job queue + worker · Vitest.
+**Stack:** Python 3.12+ · Django 6 · MySQL 8 (utf8mb4) · server-rendered templates with a Tailwind-built design system and small vanilla-JS modules · DB-backed job queue + worker · pytest.
 
 ---
 
-## Quick start
+## Quick start (Windows / macOS / Linux)
 
 ```bash
-npm install
-cp .env.example .env          # then fill APP_SECRET and SEED_ADMIN_PASSWORD
-npx prisma migrate dev         # creates the DB and runs the seed
-npm run dev                    # http://localhost:3000
-npm run worker                 # second terminal: SMS, reminders, footage export, cleanup
+python -m venv .venv
+.venv/Scripts/activate            # Windows  (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements-dev.txt
+cp .env.example .env              # fill DJANGO_SECRET_KEY, DB_* and SEED_ADMIN_PASSWORD
 ```
 
-Sign in at `/login` with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`; staff land on `/admin`.
+Create the MySQL database and user once (edit the password first):
 
 ```bash
-npm test          # 47 unit + integration tests (uses a throwaway prisma/test.db)
-npm run typecheck
-npm run build && npm start
+mysql -u root -p < deploy/mysql-setup.sql
+```
+
+Then:
+
+```bash
+python manage.py migrate
+python manage.py seed             # roles, permissions, first super admin, demo venue content
+python manage.py runserver        # http://localhost:8000
+python manage.py run_worker       # second terminal: SMS, reminders, footage export, webhooks, cleanup
+```
+
+Sign in at `/login/` with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`; staff land on `/panel/`.
+
+```bash
+pytest                            # 55 tests on a temporary SQLite DB
+TEST_DB=mysql pytest              # same suite on MySQL (user needs rights on test_turfzone)
+npm install && npm run css        # only when you change templates: rebuilds static/css/app.css
 ```
 
 ---
@@ -31,27 +45,24 @@ npm run build && npm start
 ## What's included
 
 ### Public website (mobile-first, app-like)
-- Home: hero, today's live availability strip (tap a slot to book), featured turfs, gaming promo, offers, packages, events, amenities, gallery, testimonials, map + directions, FAQ, LocalBusiness/FAQ schema.
-- Pages: Book, Gaming Zone, Facilities, Pricing, Events (+ registration), Gallery (filters + lightbox), About, Contact (form + map), Developer API, account, guest booking lookup.
-- Bottom tab bar on phones, sticky booking CTA, bottom sheets, safe-area spacing, English/বাংলা switch.
+Home with live "today's availability" strip, turf cards, gaming promo, offers, packages, events, amenities, gallery, testimonials, map + directions, FAQ and LocalBusiness/FAQ schema · Book · Gaming Zone · Facilities · Pricing · Events (+ registration) · Gallery (filters + lightbox) · About · Contact (form + map) · Developer API · customer account · guest booking lookup. Bottom tab bar on phones, sticky booking bar, bottom sheets (`<dialog>`), safe-area spacing, English/বাংলা switch, sitemap and robots.txt.
 
-### Booking engine
+### Booking engine (`apps/bookings`)
 - Multiple turfs/courts and gaming setups, each with its own hours (incl. past midnight), slot length, buffer, min/max slots, advance window, cancellation deadline and advance %.
 - Configurable session sections (Morning / Evening / Night / Midnight — any times, wrap-around supported).
-- Pricing rules (peak / off-peak / weekend / special, by day and time, date ranges, priority), holiday multipliers, blackout dates, maintenance windows.
-- **Double booking is impossible at the database level:** each occupied slot is a `SlotOccupancy` row with a unique index on `(resourceKey, startsAt)`, plus an in-transaction overlap check that also covers grid changes. Tested with concurrent bookings.
-- Checkout slot locks with configurable expiry and a visible countdown; expired locks are ignored and purged.
-- Coupons (percent/fixed, caps, min spend, validity, usage + per-customer limits, facility and customer-group targeting).
-- Statuses: Pending, Awaiting Payment, Confirmed, Reserved, Checked In, In Progress, Completed, Cancelled, Rejected, No Show, Refund Pending, Refunded — with an enforced transition map and full history.
-- Guest bookings (signed access link + code/phone lookup) or customer accounts; self-cancel and reschedule before the deadline.
+- Price rules (peak / off-peak / weekend / special, by weekday, time and date range, priority), holiday multipliers, blackout dates, maintenance windows, per-game rate overrides.
+- **Double booking is impossible at the database level:** every booking/hold transaction row-locks the turf/setup (`SELECT … FOR UPDATE`), re-checks overlaps, and inserts one `SlotOccupancy` row per slot under a unique `(resource_key, starts_at)` constraint. Tested with concurrent threads.
+- Checkout slot locks with configurable expiry and a visible countdown; expired locks are ignored and purged by the worker.
+- Coupons (percent/fixed, caps, minimum spend, validity, usage and per-customer limits, facility and customer-tag targeting).
+- 12 statuses (Pending → Refunded) with an enforced transition map and full history; guest bookings with signed access links, or customer accounts; self-cancel/reschedule before the deadline.
 
-### Gaming zone
-Dynamic categories, games (cover, gallery, players, rate override, requirements, age), setups (console/PC/sim/VR, display, controllers, accessories, status, hours, price), equipment with condition tracking, game↔setup availability, live station board.
+### Staff panel (`/panel/`)
+Dashboard (today, revenue, live floor, next 6 hours, system health, top resources/games, peak hours) · Bookings (filters, search, CSV, manual phone/walk-in bookings, status actions, full/partial payments, refunds, TrxID verification, reschedule, internal notes, printable receipt) · Day/Week/Month calendar · Gaming board · Customers (history, payments, tags, VIP/blocked, consent, activity) · Payments (verification queue, refunds, by method) · CCTV & footage · SMS · API & Integrations (credentials, health, API logs, webhooks, API keys) · Pricing, sessions, holidays, packages · Coupons & offers · Events & registrations · Gallery, FAQs, testimonials · Reports (revenue, utilization, cancellations, staff, peak hours, SMS, footage; CSV + print) · Staff & roles (permission editor, login history) · Notifications (inbox, all-channel log, consent-only promo SMS) · Settings · Audit log.
 
-### Admin & manager panel
-Dashboard (today, revenue, live floor, upcoming, system health, top resources/games, peak hours) · Bookings (filters, search, CSV, manual phone/walk-in bookings, status actions, payments, partial payments, refunds, TrxID verification, reschedule, notes, printable receipt) · Day/Week/Month calendar · Customers (profile, history, payments, tags, VIP/blocked, consent, activity timeline) · Payments (verification queue, refunds, by-method) · CCTV & footage · SMS · API & Integrations · Pricing & packages · Offers & coupons · Events & registrations · Gallery/FAQ/testimonials · Reports (revenue, utilization, cancellations, staff, peak hours, SMS, footage; CSV + print) · Staff & roles (permission matrix, login history, sessions) · Notifications (inbox, all-channel log, consent-only promotional SMS) · Settings · Audit log.
+Roles: Super Admin, Admin, Manager, Booking Staff, Cashier, Gaming Zone Staff, CCTV Operator, Customer — 29 permissions stored in the DB. Managers get no credentials, role admin, settings or full financials by default; nobody can grant a permission they don't hold; only a super admin can create or edit super admins.
 
-Roles: Super Admin, Admin, Manager, Booking Staff, Cashier, Gaming Zone Staff, CCTV Operator, Customer. 29 granular permissions stored in the DB. Managers do not get credentials, role admin, settings or full financials by default. Nobody can grant a permission they don't hold, and only a super admin can create or edit super admins.
+### REST API (`/api/v1/`)
+Availability, holds, quotes, bookings, guest lookup, cancel/reschedule, footage request + signed download, contact, event registration, and staff endpoints (bookings list/detail/status/payments, payment verification). Browser calls use the session + CSRF token; servers use scoped `Authorization: Bearer tzk_…` API keys. See `/developers/`.
 
 ---
 
@@ -59,49 +70,46 @@ Roles: Super Admin, Admin, Manager, Booking Staff, Cashier, Gaming Zone Staff, C
 
 | Integration | Status |
 |---|---|
-| **Google Maps** | Working. Directions use the keyless Maps URLs API, so they always work; the interactive map uses the Maps Embed API when a key is set, else the keyless embed. |
-| **BulkSMSBD** | Adapter, queue, retries, duplicate protection, templates, logs, test send and balance check are built. **Awaiting your account details:** BulkSMSBD's API reference is only inside the customer panel, so the send URL, balance URL, sender ID and success response codes are entered in Admin → API & Integrations instead of being guessed. Until then messages are logged as `SKIPPED`, never faked as sent. |
-| **Hikvision NVR (ISAPI)** | Digest-auth client, device info, capability detection, channel sync, recording search (`/ISAPI/ContentMgmt/search`) and clip export (`/ISAPI/ContentMgmt/download`) are implemented. **Needs a reachable NVR** (LAN/VPN) to verify against your model and firmware. If a device can't export via API, requests switch to an admin-assisted workflow (staff export manually and upload). |
-| **Payments** | Cash / bKash / Nagad / Rocket / bank with customer TrxID submission and staff verification is working. **bKash gateway:** `PaymentProviderInterface` is in place; automated checkout needs merchant credentials and the official integration guide. |
-| **Email (SMTP)** | Working once host/from/user/password are set. |
+| **Google Maps** | Working. Directions use the keyless Maps URLs API so they always work; the map uses the Maps Embed API when a key is set, else the keyless embed. |
+| **BulkSMSBD** | Adapter, queue, retries, duplicate protection (idempotency keys), templates, logs, test send and balance check are built. **Needs your account details:** BulkSMSBD's API reference is only inside the customer panel, so the send URL, balance URL, sender ID and success codes are entered in Staff panel → API & Integrations rather than guessed. Until then messages are logged as `SKIPPED`, never shown as sent. |
+| **Hikvision NVR (ISAPI)** | Digest-auth client, device info, capability detection, channel sync, recording search and clip export are implemented. **Needs a reachable NVR** (LAN/VPN) to verify against your model/firmware. Without automatic export, requests switch to an admin-assisted flow (staff export and upload the clip). |
+| **Payments** | Cash / bKash / Nagad / Rocket / bank with customer TrxID and staff verification works. **bKash gateway:** provider interface in place; automated checkout needs merchant credentials and the official integration guide. |
+| **Email (SMTP)** | Working once host / from / user / password are set. |
 | **Webhooks** | Working: HMAC-signed POSTs with retries. |
 | **WhatsApp / push** | Future-ready channel slots; not connected. |
 
-All provider calls go through `loggedFetch`, which records an API log entry with credentials redacted and updates integration health counters.
+Every provider call is logged to `ApiLog` with credentials redacted and updates the integration's health counters.
 
 ---
 
 ## Architecture
 
 ```
-prisma/              schema, migrations, seed
-src/app/(site)/      public pages            src/app/admin/   admin pages
-src/app/api/v1/      REST API (public + /admin)
-src/server/          business logic: bookings/engine, pricing, slots, status,
-                     payments, footage, notifications, customers, cctv, staff, admin/*
-src/integrations/    provider adapters: sms/, cctv/, maps, payments, email, registry, http
-src/jobs/            DB job queue + handlers     scripts/worker.ts   worker loop
-src/lib/             db, auth, permissions, settings, crypto, time, money, phone, storage
-src/components/      ui kit, site, booking, admin
-tests/               vitest suites
+config/            settings (env-driven, MySQL default), urls, wsgi
+apps/core          settings store, audit log, rate limiting, Dhaka time, BDT money, crypto, template tags, seed command
+apps/accounts      custom User, roles, permissions, login lockout, API keys
+apps/catalog       facilities, sessions, price rules, holidays, maintenance, games, setups, equipment, coupons, packages, offers, events, gallery, FAQ, reviews
+apps/bookings      customers, bookings, slot occupancy, payments, refunds; engine.py, slots.py (pure), payments.py, access.py
+apps/notifications templates, message log, in-app inbox, job queue, run_worker command
+apps/integrations  provider registry (encrypted secrets), logged HTTP, BulkSMSBD, SMTP, Maps, payments, webhooks
+apps/cctv          NVRs, channels, turf mapping, footage requests/files; hikvision.py, services.py
+apps/web           public pages      apps/api  JSON API      apps/panel  staff panel (config-driven CRUD + custom screens)
+templates/  static/  tests/  deploy/
 ```
 
-Key data model: `Facility`, `GamingSetup`, `Game`, `Booking`, `BookingItem`, `SlotOccupancy`, `BookingStatusHistory`, `Payment`, `Refund`, `Coupon`, `Customer`, `User`/`Role`/`Permission`, `NotificationTemplate`/`NotificationLog`, `Job`, `Integration`/`ApiLog`/`Webhook`/`ApiKey`, `NvrDevice`/`CctvChannel`/`TurfCamera`/`FootageRequest`/`FootageFile`, `Event`, `AuditLog`, `Setting`.
-
 ## Security
-bcrypt passwords · httpOnly session cookies with hashed tokens · login lockout · RBAC on every page and endpoint · same-origin check on mutations (CSRF) · Zod validation everywhere · Prisma (no raw SQL) · DB-backed rate limits on public endpoints · upload type/magic-byte/size checks · AES-256-GCM for integration secrets and NVR passwords (never sent to the browser) · signed, expiring footage links with access logs · ownership checks returning 404 · CSP and security headers · CSV formula-injection guard · audit log with redaction.
+PBKDF2 password hashing and Django validators · login lockout after 5 failures · session cookies (HttpOnly, SameSite=Lax, Secure in production) · CSRF on every browser write · RBAC on every page and endpoint, with 404 for hidden records · form/model validation everywhere · ORM only (no raw SQL) · DB-backed rate limits on public endpoints · upload type, magic-byte and size checks · Fernet encryption for integration secrets and NVR passwords (never sent to the browser) · signed, expiring footage links with access logs · CSP and security headers · CSV formula-injection guard · audit log with redaction · HSTS and SSL redirect in production.
 
-## Deployment
-1. PostgreSQL: set `provider = "postgresql"` in `prisma/schema.prisma`, set `DATABASE_URL`, run `npx prisma migrate dev --name init` once to create Postgres migrations, then `npm run db:deploy` in production.
-2. Set `APP_URL`, a strong `APP_SECRET`, seed admin vars; `npm run db:seed`.
-3. `npm run build && npm start` behind HTTPS (Nginx/Caddy), plus a second process for `npm run worker` (pm2 / systemd).
-4. Keep `storage/` and `public/uploads/` on persistent disk (or swap `src/lib/storage.ts` for S3/R2).
-5. The NVR must be reachable from the server (same LAN or site-to-site VPN). Never expose the NVR to the internet.
-
-**Backups:** nightly `pg_dump` (or copy `dev.db` for SQLite) with 30-day rotation, plus `public/uploads/`. Footage in `storage/` follows the retention setting and doesn't need backup.
+## Deployment (Ubuntu example)
+1. `apt install python3-venv mysql-server nginx`; create the DB with `deploy/mysql-setup.sql`.
+2. Copy the project to `/srv/turfzone`, create `.venv`, `pip install -r requirements.txt`, fill `.env` with `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `APP_URL`.
+3. `python manage.py migrate && python manage.py seed && python manage.py collectstatic --noinput`.
+4. Install `deploy/turfzone-web.service` and `deploy/turfzone-worker.service` (systemd) and `deploy/nginx.conf`; get a certificate with certbot.
+5. Keep `media/` and `storage/` on persistent disk. The NVR must be reachable from the server over LAN or a site-to-site VPN — never expose it to the internet.
+6. Backups: `deploy/backup.sh` nightly via cron (mysqldump + media, 30-day rotation). CCTV clips follow the retention setting and don't need backup.
 
 ## Known limitations
-- BulkSMSBD, bKash gateway and the Hikvision export path need real credentials/devices to verify end to end.
+- BulkSMSBD, bKash gateway and Hikvision export need real credentials/devices to verify end to end.
 - Packages are sold at the counter; there is no package-balance redemption at checkout yet.
-- Bengali covers navigation and labels; page body copy is English.
-- Footage uploads are buffered in memory (fine for typical clips; use object storage for very large files).
+- Bengali covers navigation and key labels; page body copy is English (add `locale/bn` translations with `makemessages`).
+- HTTPS NVRs are contacted without certificate verification because most use self-signed certificates; keep them on a private network.

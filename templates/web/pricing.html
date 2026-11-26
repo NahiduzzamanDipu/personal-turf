@@ -1,0 +1,35 @@
+{% extends "web/layout.html" %}
+{% load i18n %}
+{% block title %}{% translate "Pricing" %} · {{ biz.name }}{% endblock %}
+{% block description %}Hourly, peak, off-peak, weekend and holiday turf rates, gaming rates and packages.{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "Pricing" %}</p>
+  <h1 class="h-display text-3xl">{% translate "Rates & packages" %}</h1>
+  <p class="mb-8 mt-2 max-w-2xl text-muted">{% translate "Prices are per hour and calculated per slot when you book. The checkout always shows the exact total." %}</p>
+  <h2 class="h-display mb-3 text-xl">Turf</h2>
+  <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    {% for t in turfs %}
+    <div class="card p-5">
+      <p class="font-semibold">{{ t.name }}</p>
+      <p class="mt-2 font-display text-3xl font-semibold">{{ t.hourly_price|bdt }}<span class="text-base text-muted">/hr</span></p>
+      <p class="text-xs text-muted">Standard rate · {{ t.slot_minutes }}-min slots · {{ t.deposit_percent }}% advance</p>
+      <ul class="mt-4 space-y-2 text-sm">
+        {% for r, days in t.rules %}<li class="flex items-start justify-between gap-3"><span><span class="badge badge-{% if r.label == 'PEAK' %}orange{% elif r.label == 'OFF_PEAK' %}green{% else %}blue{% endif %}">{{ r.get_label_display }}</span> <span class="ml-1 text-muted">{{ days }} · {{ r.start_minute|minute }}–{{ r.end_minute|minute }}</span></span><span class="whitespace-nowrap font-medium">{{ r.price_per_hour|bdt }}</span></li>{% endfor %}
+      </ul>
+      <a href="/book/?turf={{ t.slug }}" class="btn btn-outline btn-sm mt-5 w-full">Book {{ t.name }}</a>
+    </div>
+    {% endfor %}
+  </div>
+  <h2 class="h-display mb-3 mt-12 text-xl">Gaming</h2>
+  <div class="card divide-y divide-line/60">
+    {% for s in setups %}<div class="flex items-center justify-between gap-3 p-4"><div><p class="font-medium">{{ s.name }}</p><p class="text-xs text-muted">{{ s.display }} · min {% widthratio s.min_slots 1 s.slot_minutes %} min</p></div><p class="font-semibold">{{ s.hourly_price|bdt }}/hr</p></div>{% endfor %}
+    {% for g in games %}<div class="flex items-center justify-between gap-3 p-4"><div><p class="font-medium">{{ g.name }}</p><p class="text-xs text-muted">Title-specific rate</p></div><p class="font-semibold">{{ g.hourly_rate|bdt }}/hr</p></div>{% endfor %}
+  </div>
+  {% if packages %}
+  <h2 class="h-display mb-3 mt-12 text-xl">Packages</h2>
+  <div class="grid gap-3 sm:grid-cols-3">{% for p in packages %}<div class="card p-5"><span class="badge badge-neon">{{ p.get_type_display }}</span><p class="mt-3 font-semibold">{{ p.name }}</p><p class="mt-1 text-sm text-muted">{{ p.description }}</p><p class="mt-4 font-display text-2xl font-semibold">{{ p.price|bdt }}</p><p class="text-xs text-muted">{{ p.hours }} hours · valid {{ p.validity_days }} days · buy at the front desk</p></div>{% endfor %}</div>
+  {% endif %}
+  {% if holidays %}<p class="mt-8 text-sm text-muted">Holiday pricing applies on: {% for h in holidays %}{{ h.name }} ({{ h.date|ddate }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+</div>
+{% endblock %}

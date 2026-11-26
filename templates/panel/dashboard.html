@@ -1,0 +1,46 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Dashboard{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div><h1 class="h-display text-xl sm:text-2xl">Good {{ greeting }}, {{ user.name|truncatewords:1|cut:"…" }}</h1><p class="mt-1 text-sm text-muted">{{ today|ddate }}</p></div>
+        <a href="/panel/bookings/new/" class="btn btn-primary">{% icon 'plus' 'h-4 w-4' %} New booking</a>
+  </div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card p-4"><div class="flex items-center justify-between"><p class="label">Today's bookings</p><span class="text-neon">{% icon 'calendar-check' 'h-4 w-4' %}</span></div><p class="mt-2 font-display text-2xl font-semibold">{{ s.today_count }}</p><p class="mt-1 text-xs text-muted">{{ s.today_turf }} turf · {{ s.today_gaming }} gaming</p></div>
+    {% if fin %}<div class="card p-4"><div class="flex items-center justify-between"><p class="label">Today's revenue</p><span class="text-neon">{% icon 'wallet' 'h-4 w-4' %}</span></div><p class="mt-2 font-display text-2xl font-semibold">{{ s.rev_today|bdt }}</p><p class="mt-1 text-xs text-muted">Week {{ s.rev_week|bdt }} · Month {{ s.rev_month|bdt }}</p></div>{% endif %}
+    <div class="card p-4"><div class="flex items-center justify-between"><p class="label">Pending payments</p><span class="text-warn">{% icon 'alert' 'h-4 w-4' %}</span></div><p class="mt-2 font-display text-2xl font-semibold">{{ s.pending_count }}</p><p class="mt-1 text-xs text-muted">{{ s.pending_due|bdt }} due · {{ s.to_verify }} to verify</p></div>
+    <div class="card p-4"><div class="flex items-center justify-between"><p class="label">Footage requests</p><span class="text-info">{% icon 'camera' 'h-4 w-4' %}</span></div><p class="mt-2 font-display text-2xl font-semibold">{{ s.footage }}</p><p class="mt-1 text-xs text-muted">Awaiting review or export</p></div>
+  </div>
+  <div class="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+    <div class="card p-5"><div class="mb-4 flex items-center justify-between"><p class="font-semibold">{% if fin %}Revenue{% else %}Bookings{% endif %} — last 14 days</p><a href="/panel/reports/" class="text-sm text-muted hover:text-ink">Reports</a></div>{% include "panel/_charts.html" with money=fin %}</div>
+    <div class="card p-5">
+      <p class="mb-4 font-semibold">Live floor</p>
+      <p class="mb-2 text-xs text-muted">Turfs</p>
+      <div class="mb-4 grid grid-cols-2 gap-2">{% for t in s.turfs %}<div class="rounded-xl border p-3 text-sm {% if t.occupied %}border-bad/30 bg-bad/[0.06]{% else %}border-ok/30 bg-ok/[0.06]{% endif %}"><p class="truncate font-medium">{{ t.name }}</p><p class="text-xs {% if t.occupied %}text-bad{% else %}text-ok{% endif %}">{% if t.occupied %}In play{% else %}Free now{% endif %}</p></div>{% endfor %}</div>
+      <p class="mb-2 text-xs text-muted">Gaming setups</p>
+      <div class="flex flex-wrap gap-1.5">{% for g in s.setups %}<span class="badge {% if g.status == 'MAINTENANCE' %}badge-orange{% elif g.in_use %}badge-red{% else %}badge-green{% endif %}">{{ g.name }}</span>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="grid gap-4 xl:grid-cols-3">
+    <div class="card p-5 xl:col-span-2">
+      <div class="mb-3 flex items-center justify-between"><p class="font-semibold">Next 6 hours</p><a href="/panel/calendar/" class="text-sm text-muted hover:text-ink">Calendar</a></div>
+      {% if s.upcoming %}
+      <ul class="divide-y divide-line/60">{% for b in s.upcoming %}<li><a href="/panel/bookings/{{ b.pk }}/" class="flex items-center gap-3 py-3 hover:bg-white/[0.02]"><span class="w-20 shrink-0 text-sm font-semibold tabular-nums">{{ b.starts_at|dtime }}</span><div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">{{ b.customer.name }} · {{ b.resource_name }}{% if b.game_name %} · {{ b.game_name }}{% endif %}</p><p class="text-xs text-muted">{% trange b.starts_at b.ends_at %} · {{ b.code }}</p></div>{% badge b.status b.status_label %}</a></li>{% endfor %}</ul>
+      {% else %}<p class="py-6 text-center text-sm text-muted">Nothing scheduled in the next 6 hours.</p>{% endif %}
+    </div>
+    <div class="card p-5">
+      <p class="mb-3 font-semibold">System</p>
+      <ul class="space-y-3 text-sm">
+        <li class="flex items-center justify-between"><span class="text-muted">SMS (7 days)</span><span>{{ s.sms_sent }} sent{% if s.sms_failed %} · <span class="text-bad">{{ s.sms_failed }} failed</span>{% endif %}</span></li>
+        {% for i in s.integrations %}{% if i.is_enabled or i.status != 'UNCONFIGURED' %}<li class="flex items-center justify-between"><span class="text-muted">{{ i.name }}</span>{% if i.is_enabled %}{% badge i.status %}{% else %}<span class="badge badge-gray">disabled</span>{% endif %}</li>{% endif %}{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="grid gap-4 lg:grid-cols-3">
+    <div class="card p-5"><p class="mb-4 font-semibold">Most booked (30 days)</p>{% include "panel/_rank.html" with items=rep.bookings_by_resource %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Most popular games</p>{% include "panel/_rank.html" with items=rep.by_game %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Popular start times</p>{% include "panel/_peak.html" with peak=rep.peak %}</div>
+  </div>
+</div>
+{% endblock %}

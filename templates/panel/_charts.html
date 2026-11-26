@@ -1,0 +1,7 @@
+{# Bar chart: bars = list of {date|key, h, v, show}. money=True formats tooltips as BDT. #}
+<figure>
+  <div class="flex h-44 items-end gap-[2px] border-b border-line/60" role="img" aria-label="Bar chart">
+    {% for b in bars %}<div class="group relative flex-1"><div class="w-full rounded-t bg-neon/90 transition hover:bg-neon" style="height: {{ b.h }}%; min-height: {% if b.v %}2px{% else %}0{% endif %}"></div><span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-raised px-2 py-1 text-[11px] shadow-card group-hover:block">{{ b.date|ddate }}: {% if money %}{{ b.v|bdt }}{% else %}{{ b.v }}{% endif %}</span></div>{% endfor %}
+  </div>
+  <div class="mt-1.5 flex text-[10px] text-muted">{% for b in bars %}<span class="flex-1 text-center tabular-nums">{% if b.show %}{{ b.date|date:"d M" }}{% endif %}</span>{% endfor %}</div>
+</figure>

@@ -1,0 +1,20 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Event registrations{% endblock %}
+{% block content %}
+<div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+  <a href="/panel/c/events/" class="-mb-px flex h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted">Events</a>
+  <a href="/panel/registrations/" class="-mb-px flex h-11 items-center border-b-2 border-neon px-3 text-sm font-medium text-ink">Registrations</a>
+</div>
+<h1 class="h-display mb-5 text-xl sm:text-2xl">Registrations ({{ rows|length }})</h1>
+<div class="card divide-y divide-line/60">
+  {% for r in rows %}
+  <div class="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+    <div class="min-w-0"><p class="font-medium">{% if r.team_name %}{{ r.team_name }} · {% endif %}{{ r.customer.name }} <span class="text-muted">{{ r.customer.phone }}</span></p><p class="text-xs text-muted">{{ r.event.title }} · {{ r.created_at|ddatetime }} · paid {{ r.amount_paid|bdt }} / {{ r.event.fee|bdt }}</p>{% if r.members %}<p class="mt-1 whitespace-pre-line text-xs text-muted">{{ r.members }}</p>{% endif %}</div>
+    <div class="flex items-center gap-2">{% badge r.status %}
+      {% if r.status != 'CONFIRMED' %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input type="hidden" name="status" value="CONFIRMED"><input type="hidden" name="paid" value="1"><button class="btn btn-primary btn-sm">Confirm + paid</button></form>{% endif %}
+      {% if r.status != 'CANCELLED' %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}"><input type="hidden" name="status" value="CANCELLED"><button class="btn btn-ghost btn-sm">Cancel</button></form>{% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="p-6 text-center text-sm text-muted">No registrations yet.</p>{% endfor %}
+</div>
+{% endblock %}

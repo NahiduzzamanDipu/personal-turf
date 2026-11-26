@@ -1,0 +1,40 @@
+{% extends "web/layout.html" %}
+{% block title %}{{ e.title }} · {{ biz.name }}{% endblock %}
+{% block description %}{{ e.description|truncatechars:150 }}{% endblock %}
+{% block content %}
+<div class="relative h-56 bg-raised bg-cover bg-center sm:h-72" style="background-image:url('{{ e.cover_url|default:'/static/media/turf-night.svg' }}')"><div class="absolute inset-0 bg-gradient-to-t from-bg to-transparent"></div></div>
+<div class="container-x -mt-16 grid gap-6 pb-10 lg:grid-cols-[1fr_360px]">
+  <div class="relative">
+    <span class="badge badge-neon">{{ e.get_type_display }}</span>
+    <h1 class="h-display mt-3 text-3xl sm:text-4xl">{{ e.title }}</h1>
+    <div class="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+      <div class="card p-3"><p class="text-xs text-muted">Date</p><p class="mt-1 font-medium">{{ e.starts_at|ddate }}</p></div>
+      <div class="card p-3"><p class="text-xs text-muted">Time</p><p class="mt-1 font-medium">{% trange e.starts_at e.ends_at %}</p></div>
+      <div class="card p-3"><p class="text-xs text-muted">Spots</p><p class="mt-1 font-medium">{{ n }}{% if e.participant_limit %} / {{ e.participant_limit }}{% endif %}</p></div>
+      <div class="card p-3"><p class="text-xs text-muted">Entry</p><p class="mt-1 font-medium">{% if e.fee %}{{ e.fee|bdt }}{% else %}Free{% endif %}</p></div>
+    </div>
+    {% if e.description %}<p class="mt-6 whitespace-pre-line text-[15px] leading-relaxed text-muted">{{ e.description }}</p>{% endif %}
+    {% if e.prizes %}<h2 class="mt-8 flex items-center gap-2 font-semibold"><span class="text-neon">{% icon 'trophy' 'h-4 w-4' %}</span> Prizes</h2><p class="mt-2 text-muted">{{ e.prizes }}</p>{% endif %}
+    {% if e.rules %}<h2 class="mt-8 flex items-center gap-2 font-semibold"><span class="text-neon">{% icon 'scroll' 'h-4 w-4' %}</span> Rules</h2><p class="mt-2 whitespace-pre-line text-muted">{{ e.rules }}</p>{% endif %}
+  </div>
+  <aside class="relative lg:pt-10">
+    {% if closed %}
+      <div class="card p-5 text-sm text-muted">{% if full %}This event is full.{% else %}Registration is closed.{% endif %}</div>
+    {% else %}
+      <form class="card grid gap-3 p-5" data-ajax="/api/v1/events/{{ e.pk }}/register" data-success="You're registered! Check your SMS for details." data-replace="#reg-done" novalidate>
+        {% csrf_token %}
+        <p class="font-semibold">Register</p>
+        <label class="flex flex-col gap-1.5"><span class="label">Your name</span><input class="input" name="name" value="{{ me.name|default:'' }}" required><span class="field-error" data-error="name"></span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Mobile</span><input class="input" name="phone" type="tel" value="{{ me.phone|default:'' }}" placeholder="01XXXXXXXXX" required><span class="field-error" data-error="phone"></span></label>
+        {% if e.team_based %}
+        <label class="flex flex-col gap-1.5"><span class="label">Team name</span><input class="input" name="teamName" required><span class="field-error" data-error="teamName"></span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Players (one per line)</span><textarea class="input" name="members" rows="4"></textarea></label>
+        {% endif %}
+        <button class="btn btn-primary" type="submit">Register</button>
+      </form>
+      <div id="reg-done" class="card p-5 text-center" hidden><p class="font-semibold">Registration received</p><p class="mt-1 text-sm text-muted">Our team will confirm your spot and payment by SMS.</p></div>
+      {% if e.registration_deadline %}<p class="mt-2 text-xs text-muted">Registration closes {{ e.registration_deadline|ddatetime }}</p>{% endif %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

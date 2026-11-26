@@ -1,0 +1,32 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}{% if obj %}Edit{% else %}New{% endif %} {{ e.singular|lower }}{% endblock %}
+{% block content %}
+{% include "panel/_tabs.html" %}
+<div class="mx-auto max-w-3xl">
+  <a href="/panel/c/{{ e.key }}/" class="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">{% icon 'arrow-left' 'h-4 w-4' %} {{ e.label }}</a>
+  <h1 class="h-display mb-5 text-xl sm:text-2xl">{% if obj %}Edit {{ obj }}{% else %}New {{ e.singular|lower }}{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="card p-5" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="mb-4 rounded-xl border border-bad/30 bg-bad/10 px-3 py-2 text-sm text-bad" role="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+    {% if e.help %}<p class="mb-4 text-sm text-muted">{{ e.help }}</p>{% endif %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% for f in form %}
+        {% include "panel/_field.html" %}
+        {% if f.name in image_fields %}
+        <div class="sm:col-span-2 -mt-2">
+          {% with urls=previews|get_item:f.name %}{% if urls %}<div class="mb-2 flex flex-wrap gap-2">{% if urls|length and urls.0|length > 1 %}{% for u in urls %}<div class="h-16 w-24 rounded-lg border border-line bg-raised bg-cover bg-center" style="background-image:url('{{ u }}')"></div>{% endfor %}{% else %}<div class="h-16 w-24 rounded-lg border border-line bg-raised bg-cover bg-center" style="background-image:url('{{ urls }}')"></div>{% endif %}</div>{% endif %}{% endwith %}
+          <label class="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 text-sm text-muted hover:border-neon/60 hover:text-ink">{% icon 'upload' 'h-4 w-4' %} Upload file(s)<input type="file" name="upload_{{ f.name }}" class="sr-only" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" multiple></label>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="mt-6 flex gap-2 border-t border-line/60 pt-4">
+      <a href="/panel/c/{{ e.key }}/" class="btn btn-secondary flex-1 sm:flex-none">Cancel</a>
+      <button class="btn btn-primary flex-1 sm:flex-none" type="submit">{% if obj %}Save changes{% else %}Create {{ e.singular|lower }}{% endif %}</button>
+    </div>
+  </form>
+  {% if obj %}
+  <form method="post" action="/panel/c/{{ e.key }}/{{ obj.pk }}/delete/" class="mt-4 text-right" data-confirm="Delete {{ obj }}? Items with booking history are deactivated instead.">{% csrf_token %}<button class="btn btn-danger btn-sm">{% icon 'trash' 'h-4 w-4' %} Delete</button></form>
+  {% endif %}
+</div>
+{% endblock %}

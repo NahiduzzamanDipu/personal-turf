@@ -1,0 +1,15 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block ptitle %}New booking{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-5xl">
+  <h1 class="h-display text-xl sm:text-2xl">New booking</h1>
+  <p class="mb-4 mt-1 text-sm text-muted">Phone and walk-in bookings. Record payments on the booking afterwards.</p>
+  <div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+    {% if can_turf %}<a href="?type=TURF" role="tab" aria-selected="{% if kind == 'TURF' %}true{% else %}false{% endif %}" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if kind == 'TURF' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Turf</a>{% endif %}
+    {% if can_gaming %}<a href="?type=GAMING" role="tab" aria-selected="{% if kind == 'GAMING' %}true{% else %}false{% endif %}" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if kind == 'GAMING' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Gaming</a>{% endif %}
+  </div>
+  {% include "web/_booking_flow.html" %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/booking.js' %}" defer></script>{% endblock %}

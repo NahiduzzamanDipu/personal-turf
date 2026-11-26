@@ -1,0 +1,57 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Staff & Roles{% endblock %}
+{% block content %}
+<h1 class="h-display text-xl sm:text-2xl">Staff & Roles</h1>
+<p class="mb-5 mt-1 text-sm text-muted">Accounts, role-based permissions and sign-in history · {{ sessions }} active sessions</p>
+<div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+  <a href="?tab=staff" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'staff' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Staff</a>
+  <a href="?tab=roles" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'roles' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Roles & permissions</a>
+  <a href="?tab=logins" class="-mb-px flex h-11 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'logins' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Login history</a>
+</div>
+{% if tab == 'staff' %}
+<div class="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+  <div class="card divide-y divide-line/60">
+    {% for s in staff %}
+    <details class="group">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm hover:bg-white/[0.02]"><div class="min-w-0"><p class="font-medium">{{ s.name }}{% if s.pk == user.pk %} <span class="text-muted">(you)</span>{% endif %}</p><p class="truncate text-xs text-muted">{{ s.email|default:s.phone }} · {% if s.last_login %}last login {{ s.last_login|ddatetime }}{% else %}never signed in{% endif %}</p></div><div class="flex gap-1.5"><span class="badge badge-neon">{{ s.role.name }}</span>{% if not s.is_active %}<span class="badge badge-red">inactive</span>{% endif %}</div></summary>
+      {% if s.role.key != 'super_admin' or user.is_super %}
+      <form method="post" class="grid gap-3 border-t border-line/60 bg-raised/30 p-4 sm:grid-cols-2">{% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="user" value="{{ s.pk }}">
+        <label class="flex flex-col gap-1.5"><span class="label">Name</span><input class="input" name="name" value="{{ s.name }}"></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Role</span><select class="input" name="role" {% if s.pk == user.pk %}disabled{% endif %}>{% for r in assignable %}<option value="{{ r.key }}" {% if r.key == s.role.key %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>{% if s.pk == user.pk %}<input type="hidden" name="role" value="{{ s.role.key }}">{% endif %}</label>
+        <label class="flex flex-col gap-1.5"><span class="label">New password (optional)</span><input class="input" type="password" name="password" autocomplete="new-password"><span class="text-xs text-muted">Changing it signs the user out everywhere.</span></label>
+        <label class="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="is_active" {% if s.is_active %}checked{% endif %} {% if s.pk == user.pk %}disabled{% endif %}> Active</label>{% if s.pk == user.pk %}<input type="hidden" name="is_active" value="on">{% endif %}
+        <button class="btn btn-primary btn-sm sm:col-span-2">Save</button>
+      </form>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </div>
+  <form method="post" class="card h-fit space-y-3 p-5">{% csrf_token %}<input type="hidden" name="action" value="create">
+    <p class="font-semibold">Add staff</p>
+    <label class="flex flex-col gap-1.5"><span class="label">Name</span><input class="input" name="name" required></label>
+    <label class="flex flex-col gap-1.5"><span class="label">Email (sign-in)</span><input class="input" type="email" name="email" autocomplete="off" required></label>
+    <label class="flex flex-col gap-1.5"><span class="label">Phone (optional)</span><input class="input" type="tel" name="phone"></label>
+    <label class="flex flex-col gap-1.5"><span class="label">Role</span><select class="input" name="role">{% for r in assignable %}<option value="{{ r.key }}" {% if r.key == 'booking_staff' %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+    <label class="flex flex-col gap-1.5"><span class="label">Temporary password</span><input class="input" type="password" name="password" autocomplete="new-password" required><span class="text-xs text-muted">8+ characters, not common, not all numbers</span></label>
+    <button class="btn btn-primary w-full">Add staff</button>
+  </form>
+</div>
+{% elif tab == 'roles' %}
+<p class="mb-3 text-sm text-muted">Managers never get credentials, role administration or settings unless you tick them. Nobody can grant a permission they don't hold.</p>
+<div class="grid gap-4 lg:grid-cols-2">
+  {% for r in roles %}
+  <form method="post" class="card p-5">{% csrf_token %}<input type="hidden" name="tab" value="roles"><input type="hidden" name="action" value="perms"><input type="hidden" name="role" value="{{ r.pk }}">
+    <div class="mb-3 flex items-start justify-between gap-2"><div><p class="font-semibold">{{ r.name }}</p><p class="text-xs text-muted">{{ r.description }}</p></div>{% if r.editable %}<button class="btn btn-primary btn-sm">Save</button>{% else %}<span class="badge badge-gray">fixed</span>{% endif %}</div>
+    {% for g, perms in groups.items %}
+    <p class="mb-1.5 mt-3 text-[11px] font-semibold uppercase tracking-wide text-muted">{{ g }}</p>
+    <div class="flex flex-wrap gap-1.5">{% for p in perms %}<label class="chip h-8 px-2.5 text-[11px] {% if r.editable %}cursor-pointer{% else %}opacity-70{% endif %} has-[:checked]:border-neon has-[:checked]:bg-neon/10 has-[:checked]:text-neon" title="{{ p.key }}"><input type="checkbox" class="sr-only" name="perms" value="{{ p.key }}" {% if r.key == 'super_admin' or p.key in r.keys %}checked{% endif %} {% if not r.editable %}disabled{% endif %}>{{ p.label }}</label>{% endfor %}</div>
+    {% endfor %}
+  </form>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card divide-y divide-line/60">
+  {% for l in logins %}<div class="flex items-center justify-between gap-3 p-3 text-sm"><div class="min-w-0"><p class="truncate">{{ l.user.name|default:l.identifier }}</p><p class="truncate text-xs text-muted">{{ l.created_at|ddatetime }} · {{ l.ip|default:"?" }} · {{ l.user_agent|truncatechars:60 }}</p></div>{% if l.success %}<span class="badge badge-green">success</span>{% else %}<span class="badge badge-red">{{ l.reason|default:"failed" }}</span>{% endif %}</div>{% empty %}<p class="p-6 text-center text-sm text-muted">No sign-ins yet.</p>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

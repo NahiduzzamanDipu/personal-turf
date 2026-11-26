@@ -1,0 +1,10 @@
+{% if items %}
+<ul class="space-y-3">
+  {% with mx=items.0.value %}
+  {% for i in items %}
+  <li><div class="mb-1 flex justify-between gap-2 text-sm"><span class="truncate">{{ i.key|humanize_key }}</span><span class="tabular-nums text-muted">{% if money %}{{ i.value|bdt }}{% else %}{{ i.value }}{% endif %}</span></div>
+    <div class="h-2 rounded-full bg-raised"><div class="h-2 rounded-full bg-neon" style="width: {% widthratio i.value mx 100 %}%"></div></div></li>
+  {% endfor %}
+  {% endwith %}
+</ul>
+{% else %}<p class="py-6 text-center text-sm text-muted">No data for this period</p>{% endif %}

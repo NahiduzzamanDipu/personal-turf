@@ -1,0 +1,49 @@
+{% extends "web/layout.html" %}
+{% load i18n static %}
+{% block title %}Gaming Zone · {{ biz.name }}{% endblock %}
+{% block description %}Book PS5 stations, racing simulators, gaming PCs and VR by the half hour. Live availability.{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden border-b border-line/50">
+  <div class="absolute inset-0 bg-cover bg-center opacity-50" style="background-image:url('/static/media/gaming.svg')" aria-hidden="true"></div>
+  <div class="absolute inset-0 bg-gradient-to-b from-bg/40 to-bg" aria-hidden="true"></div>
+  <div class="container-x relative py-12 sm:py-16">
+    <span class="badge badge-neon">{% icon 'gamepad' 'h-3 w-3' %} Gaming Zone</span>
+    <h1 class="h-display mt-4 max-w-2xl text-4xl sm:text-5xl">{% translate "Consoles, rigs and VR — booked in seconds." %}</h1>
+    <p class="mt-4 max-w-xl text-muted">{{ setups|length }} stations, {{ flow.games|length }} titles. {% translate "Pick your game, pick your setup, play." %}</p>
+  </div>
+</section>
+<section class="container-x py-8">
+  <h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Book a session" %}</h2>
+  {% if has_resources %}{% include "web/_booking_flow.html" %}{% else %}<div class="rounded-2xl border border-dashed border-line px-6 py-12 text-center"><p class="font-semibold">{% translate "Gaming bookings open soon" %}</p></div>{% endif %}
+</section>
+<section id="setups" class="container-x py-8">
+  <h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Stations & rates" %}</h2>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for s in setups %}
+    <div class="card overflow-hidden">
+      <div class="aspect-[16/9] bg-raised bg-cover bg-center" style="background-image:url('{{ s.first_image|default:'/static/media/gaming.svg' }}')"></div>
+      <div class="p-4">
+        <div class="flex items-center justify-between gap-2"><p class="font-semibold">{{ s.name }}</p>{% if s.status == 'MAINTENANCE' %}<span class="badge badge-orange">Maintenance</span>{% else %}<span class="text-sm text-neon">{{ s.hourly_price|bdt }}/hr</span>{% endif %}</div>
+        <p class="mt-2 flex items-center gap-2 text-sm text-muted">{% icon 'monitor' 'h-4 w-4' %}{{ s.display }}</p>
+        <p class="mt-1 flex items-center gap-2 text-sm text-muted">{% icon 'users' 'h-4 w-4' %}{{ s.controllers }} controller{{ s.controllers|pluralize }}</p>
+        {% if s.accessories %}<p class="mt-1 text-xs text-muted">{{ s.accessories }}</p>{% endif %}
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for g in s.games.all %}<a href="?game={{ g.slug }}" class="badge badge-gray hover:text-ink">{{ g.name }}</a>{% endfor %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% if packages %}
+<section class="container-x py-8">
+  <h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Play more, pay less" %}</h2>
+  <div class="grid gap-3 sm:grid-cols-3">{% for p in packages %}<div class="card p-4"><p class="font-semibold">{{ p.name }}</p><p class="mt-1 text-sm text-muted">{{ p.description }}</p><p class="mt-3 font-display text-2xl font-semibold">{{ p.price|bdt }}</p><p class="text-xs text-muted">Ask at the counter · valid {{ p.validity_days }} days</p></div>{% endfor %}</div>
+</section>
+{% endif %}
+{% if faqs %}
+<section class="container-x py-8">
+  <h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Before you play" %}</h2>
+  <div class="divide-y divide-line/70 rounded-2xl border border-line/70 bg-surface">{% for f in faqs %}<details class="p-4"><summary class="cursor-pointer font-medium">{{ f.question }}</summary><p class="mt-2 text-sm text-muted">{{ f.answer }}</p></details>{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/booking.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-5xl space-y-5">
+  <a href="/panel/customers/" class="flex items-center gap-1.5 text-sm text-muted hover:text-ink">{% icon 'arrow-left' 'h-4 w-4' %} Customers</a>
+  <div class="flex flex-wrap items-center gap-4">
+    <span class="grid h-14 w-14 place-items-center rounded-full bg-neon/15 text-xl font-semibold text-neon">{{ c.name|slice:":1"|upper }}</span>
+    <div><h1 class="h-display text-2xl">{{ c.name }}</h1><p class="text-sm text-muted">{{ c.phone }}{% if c.email %} · {{ c.email }}{% endif %} · since {{ c.created_at|ddate }}</p></div>
+    <div class="flex flex-wrap gap-1.5">{% badge c.status %}{% for t in c.tag_list %}<span class="badge badge-gray">{{ t }}</span>{% endfor %}{% if c.sms_consent %}<span class="badge badge-blue">promo SMS ok</span>{% endif %}</div>
+  </div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card p-4"><p class="label">Bookings</p><p class="mt-2 font-display text-2xl font-semibold">{{ stats.total_bookings }}</p><p class="mt-1 text-xs text-muted">{% if stats.total_bookings > 1 %}Repeat customer{% else %}First-timer{% endif %}</p></div>
+    <div class="card p-4"><p class="label">Total spent</p><p class="mt-2 font-display text-2xl font-semibold">{{ stats.total_spent|bdt }}</p></div>
+    <div class="card p-4"><p class="label">Last booking</p><p class="mt-2 font-display text-lg font-semibold">{{ stats.last_booking|ddate }}</p></div>
+    <div class="card p-4"><p class="label">Preferred</p><p class="mt-2 font-display text-lg font-semibold">{{ stats.preferred|default:"—" }}</p></div>
+  </div>
+  <div class="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+    <div class="space-y-5">
+      <div class="card p-5"><p class="mb-3 font-semibold">Booking history</p>
+        {% if bookings %}<ul class="divide-y divide-line/60 text-sm">{% for b in bookings %}<li><a href="/panel/bookings/{{ b.pk }}/" class="flex items-center justify-between gap-3 py-2.5"><div class="min-w-0"><p class="truncate font-medium">{{ b.resource_name }}{% if b.game_name %} · {{ b.game_name }}{% endif %}</p><p class="text-xs text-muted">{{ b.code }} · {{ b.starts_at|ddate }} · {% trange b.starts_at b.ends_at %} · {{ b.total|bdt }}</p></div>{% badge b.status b.status_label %}</a></li>{% endfor %}</ul>{% else %}<p class="text-sm text-muted">No bookings.</p>{% endif %}
+      </div>
+      {% if can_pay %}<div class="card p-5"><p class="mb-3 font-semibold">Payments & refunds</p>
+        <ul class="divide-y divide-line/60 text-sm">{% for p in payments %}<li class="flex justify-between py-2"><span>{{ p.created_at|ddatetime }} · {{ p.get_method_display }} · {{ p.receipt_no }}</span><span>{{ p.amount|bdt }}</span></li>{% endfor %}{% for r in refunds %}<li class="flex justify-between py-2 text-info"><span>Refund · {{ r.get_status_display|lower }} · {{ r.created_at|ddatetime }}</span><span>−{{ r.amount|bdt }}</span></li>{% endfor %}{% if not payments and not refunds %}<li class="py-2 text-muted">None yet.</li>{% endif %}</ul>
+      </div>{% endif %}
+      {% if registrations %}<div class="card p-5"><p class="mb-3 font-semibold">Events</p>{% for r in registrations %}<p class="text-sm">{{ r.event.title }} · {{ r.get_status_display|lower }}{% if r.team_name %} · {{ r.team_name }}{% endif %}</p>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="space-y-5">
+      {% if can_manage %}
+      <form method="post" class="card space-y-3 p-5">{% csrf_token %}
+        <p class="font-semibold">Profile</p>
+        <label class="flex flex-col gap-1.5"><span class="label">Name</span><input class="input" name="name" value="{{ c.name }}" required></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Email</span><input class="input" type="email" name="email" value="{{ c.email|default:'' }}"></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Status</span><select class="input" name="status">{% for v, l in c.STATUSES %}<option value="{{ v }}" {% if c.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><span class="text-xs text-muted">Blocked customers cannot book online</span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Tags</span><input class="input" name="tags" value="{{ c.tags }}" placeholder="corporate, league"><span class="text-xs text-muted">Used for coupon targeting</span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Notes</span><textarea class="input" name="notes" rows="3">{{ c.notes }}</textarea></label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="sms_consent" {% if c.sms_consent %}checked{% endif %}> Consented to promotional SMS</label>
+        <button class="btn btn-primary w-full">Save</button>
+      </form>
+      {% endif %}
+      <div class="card p-5"><p class="mb-3 font-semibold">Activity</p>
+        <ol class="space-y-3 border-l border-line/70 pl-4 text-sm">{% for a in activities %}<li class="relative"><span class="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-line"></span><p>{{ a.message }}</p><p class="text-xs text-muted">{{ a.created_at|ddatetime }}</p></li>{% empty %}<li class="text-muted">No activity yet.</li>{% endfor %}</ol>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

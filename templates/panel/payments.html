@@ -1,0 +1,38 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Payments{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div><h1 class="h-display text-xl sm:text-2xl">Payments</h1><p class="mt-1 text-sm text-muted">Collections, verification queue and refunds · {{ d_from|ddate }} – {{ d_to|ddate }}</p></div>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="card p-4"><p class="label">Collected</p><p class="mt-2 font-display text-2xl font-semibold">{{ collected|bdt }}</p><p class="mt-1 text-xs text-muted">{{ count }} payments</p></div>
+    <div class="card p-4"><p class="label">Refunded</p><p class="mt-2 font-display text-2xl font-semibold text-info">{{ refunded|bdt }}</p></div>
+    <div class="card p-4"><p class="label">Advance held</p><p class="mt-2 font-display text-2xl font-semibold">{{ advance|bdt }}</p><p class="mt-1 text-xs text-muted">For upcoming bookings</p></div>
+    <div class="card p-4"><p class="label">To verify</p><p class="mt-2 font-display text-2xl font-semibold text-warn">{{ pending|length }}</p><p class="mt-1 text-xs text-muted">{{ refunds|length }} refunds pending</p></div>
+  </div>
+  {% if can_record and pending or refunds %}
+  <div class="grid gap-4 lg:grid-cols-2">
+    {% if can_record and pending %}<div class="card border-warn/30 p-4"><p class="mb-3 font-semibold text-warn">Verify mobile payments ({{ pending|length }})</p>
+      <ul class="divide-y divide-line/60">{% for p in pending %}<li class="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"><div><p class="font-medium">{{ p.amount|bdt }} · {{ p.get_method_display }} · <span class="font-mono">{{ p.transaction_id }}</span></p><p class="text-xs text-muted">{{ p.customer.name }} {{ p.customer.phone }} · <a href="/panel/bookings/{{ p.booking_id }}/" class="text-neon">{{ p.booking.code }}</a> · {{ p.created_at|ddatetime }}</p></div>
+        <div class="flex gap-2"><form method="post" action="/panel/payments/{{ p.pk }}/verify/">{% csrf_token %}<input type="hidden" name="approve" value="1"><button class="btn btn-primary btn-sm">Verify</button></form><form method="post" action="/panel/payments/{{ p.pk }}/verify/">{% csrf_token %}<input type="hidden" name="approve" value="0"><button class="btn btn-danger btn-sm">Reject</button></form></div></li>{% endfor %}</ul></div>{% endif %}
+    {% if refunds %}<div class="card p-4"><p class="mb-3 font-semibold">Refunds to pay out ({{ refunds|length }})</p>
+      <ul class="divide-y divide-line/60">{% for r in refunds %}<li class="flex items-center justify-between gap-2 py-2.5 text-sm"><div><p class="font-medium">{{ r.amount|bdt }} · {{ r.get_method_display }}</p><p class="text-xs text-muted">{{ r.booking.customer.name }} · <a href="/panel/bookings/{{ r.booking_id }}/" class="text-neon">{{ r.booking.code }}</a></p></div><form method="post" action="/panel/refunds/{{ r.pk }}/complete/">{% csrf_token %}<button class="btn btn-primary btn-sm">Mark paid</button></form></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+  {% endif %}
+  <div class="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+    <div>
+      <form method="get" class="mb-4 grid gap-2 sm:grid-cols-2 md:grid-cols-5">
+        <input class="input md:col-span-2" name="q" value="{{ g.q }}" placeholder="TrxID, receipt or booking ID" aria-label="Search">
+        <input class="input" type="date" name="from" value="{{ d_from|date:'Y-m-d' }}" aria-label="From">
+        <input class="input" type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" aria-label="To">
+        <select class="input" name="method" aria-label="Method"><option value="">All methods</option>{% for v, l in methods %}<option value="{{ v }}" {% if g.method == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        <button class="btn btn-secondary md:col-span-5">Apply</button>
+      </form>
+      {% if page.object_list %}
+      <div class="card divide-y divide-line/60">{% for p in page %}<div class="flex items-center justify-between gap-3 p-3.5 text-sm"><div class="min-w-0"><p class="font-medium">{{ p.amount|bdt }} · {{ p.get_method_display }} <span class="text-muted">· {{ p.customer.name }}</span></p><p class="truncate text-xs text-muted">{{ p.created_at|ddatetime }} · {{ p.receipt_no }}{% if p.transaction_id %} · {{ p.transaction_id }}{% endif %} · {% if p.booking %}<a href="/panel/bookings/{{ p.booking_id }}/" class="text-neon">{{ p.booking.code }}</a>{% endif %}</p></div>{% badge p.status %}</div>{% endfor %}</div>
+      {% include "panel/_pager.html" %}
+      {% else %}<div class="rounded-2xl border border-dashed border-line p-10 text-center text-muted">No payments in this period.</div>{% endif %}
+    </div>
+    <div class="card h-fit p-5"><p class="mb-4 font-semibold">By method</p>{% include "panel/_rank.html" with items=by_method money=True %}</div>
+  </div>
+</div>
+{% endblock %}

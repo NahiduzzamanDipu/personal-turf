@@ -1,0 +1,38 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Settings{% endblock %}
+{% block content %}
+<div class="max-w-4xl">
+  <h1 class="h-display text-xl sm:text-2xl">Settings</h1>
+  <p class="mb-5 mt-1 text-sm text-muted">Currency BDT (৳) · Timezone Asia/Dhaka · Dates DD MMM YYYY · 12-hour time</p>
+  <div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+    {% for s in sections %}<a href="?tab={{ s }}" class="-mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium {% if tab == s %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">{{ s }}</a>{% endfor %}
+    <a href="?tab=rules" class="-mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium {% if tab == 'rules' %}border-neon text-ink{% else %}border-transparent text-muted{% endif %}">Turf & gaming rules</a>
+  </div>
+  {% if tab == 'rules' %}
+  <div class="card space-y-2 p-5 text-sm text-muted">
+    <p>Operating hours, slot length, buffer time, min/max booking, advance window, cancellation deadline and advance % are set per turf and per gaming setup, so each can have its own rules.</p>
+    <p><a class="text-neon" href="/panel/c/facilities/">Turfs & facilities</a> · <a class="text-neon" href="/panel/c/setups/">Gaming setups</a> · <a class="text-neon" href="/panel/c/price-rules/">Pricing, sessions, holidays & blackouts</a> · <a class="text-neon" href="/panel/integrations/">Payment gateway & SMS credentials</a></p>
+  </div>
+  {% else %}
+  <form method="post" class="card p-5">{% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}">
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% for r in rows %}
+      <div class="flex flex-col gap-1.5 {% if r.kind == 'textarea' or r.kind == 'json' or r.kind == 'methods' %}sm:col-span-2{% endif %}">
+        {% if r.kind == 'bool' %}
+          <label class="mt-6 flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="{{ r.key }}" {% if r.value %}checked{% endif %}> {{ r.label }}</label>
+        {% elif r.kind == 'methods' %}
+          <span class="label">{{ r.label }}</span>
+          <div class="flex flex-wrap gap-2">{% for m in methods %}<label class="chip h-9 cursor-pointer px-3 text-sm has-[:checked]:border-neon has-[:checked]:bg-neon/10 has-[:checked]:text-neon"><input type="checkbox" class="sr-only" name="{{ r.key }}" value="{{ m }}" {% if m in r.value %}checked{% endif %}>{{ m }}</label>{% endfor %}</div>
+        {% else %}
+          <label class="label" for="s-{{ forloop.counter }}">{{ r.label }}</label>
+          {% if r.kind == 'textarea' or r.kind == 'json' %}<textarea id="s-{{ forloop.counter }}" class="input {% if r.kind == 'json' %}font-mono text-xs{% endif %}" name="{{ r.key }}" rows="{% if r.kind == 'json' %}6{% else %}3{% endif %}">{{ r.value }}</textarea>
+          {% else %}<input id="s-{{ forloop.counter }}" class="input" name="{{ r.key }}" value="{{ r.value }}" {% if r.kind == 'int' or r.kind == 'float' %}type="number" step="any"{% endif %}>{% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary mt-5">Save</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

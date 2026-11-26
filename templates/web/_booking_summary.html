@@ -1,0 +1,30 @@
+<div class="card overflow-hidden">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 p-5">
+    <div><p class="text-xs text-muted">Booking ID</p><p class="font-mono text-xl font-semibold text-neon">{{ b.code }}</p></div>
+    <div class="flex flex-wrap gap-2">{% badge b.status b.status_label %}{% badge b.payment_status %}</div>
+  </div>
+  <dl class="grid gap-4 p-5 text-sm sm:grid-cols-2">
+    <div class="flex gap-3"><span class="mt-0.5 text-neon">{% if b.type == 'TURF' %}{% icon 'map-pin' 'h-4 w-4' %}{% else %}{% icon 'gamepad' 'h-4 w-4' %}{% endif %}</span><div><dt class="text-xs text-muted">{% if b.type == 'TURF' %}Turf{% else %}Gaming setup{% endif %}</dt><dd class="font-medium">{{ b.resource_name }}{% if b.game_name %} · {{ b.game_name }}{% endif %}</dd></div></div>
+    <div class="flex gap-3"><span class="mt-0.5 text-neon">{% icon 'calendar' 'h-4 w-4' %}</span><div><dt class="text-xs text-muted">Date</dt><dd class="font-medium">{{ b.starts_at|ddate }}</dd></div></div>
+    <div class="flex gap-3"><span class="mt-0.5 text-neon">{% icon 'clock' 'h-4 w-4' %}</span><div><dt class="text-xs text-muted">Time</dt><dd class="font-medium">{% trange b.starts_at b.ends_at %} ({{ b.duration_minutes|duration }})</dd></div></div>
+    <div class="flex gap-3"><span class="mt-0.5 text-neon">{% icon 'user' 'h-4 w-4' %}</span><div><dt class="text-xs text-muted">Customer</dt><dd class="font-medium">{{ b.customer.name }} · {{ b.customer.phone }}</dd></div></div>
+  </dl>
+  <div class="border-t border-line/60 p-5 text-sm">
+    <table class="w-full"><tbody class="[&_td]:py-1">
+      {% for i in b.items.all %}<tr><td class="text-muted">{% trange i.starts_at i.ends_at %} <span class="text-xs">({{ i.price_label|humanize_key }} · {{ i.unit_price|bdt }}/hr)</span></td><td class="text-right">{{ i.amount|bdt }}</td></tr>{% endfor %}
+      {% if b.discount %}<tr><td class="text-muted">Discount{% if b.coupon %} ({{ b.coupon.code }}){% endif %}</td><td class="text-right text-ok">−{{ b.discount|bdt }}</td></tr>{% endif %}
+      <tr class="border-t border-line/60 font-semibold"><td class="pt-2">Total</td><td class="pt-2 text-right">{{ b.total|bdt }}</td></tr>
+      <tr><td class="text-muted">Paid</td><td class="text-right">{{ b.amount_paid|bdt }}</td></tr>
+      {% if b.amount_refunded %}<tr><td class="text-muted">Refunded</td><td class="text-right">{{ b.amount_refunded|bdt }}</td></tr>{% endif %}
+      <tr class="font-semibold"><td>Due</td><td class="text-right {% if b.due %}text-warn{% else %}text-ok{% endif %}">{{ b.due|bdt }}</td></tr>
+      {% if b.deposit_required and b.amount_paid < b.deposit_required %}<tr><td class="text-xs text-warn" colspan="2">Advance of {{ b.deposit_required|bdt }} required to confirm</td></tr>{% endif %}
+    </tbody></table>
+  </div>
+  {% if b.customer_note or show_internal and b.internal_note %}
+  <div class="space-y-2 border-t border-line/60 p-5 text-sm">
+    {% if b.customer_note %}<p><span class="text-muted">Customer note:</span> {{ b.customer_note }}</p>{% endif %}
+    {% if show_internal and b.internal_note %}<p><span class="text-muted">Internal note:</span> {{ b.internal_note }}</p>{% endif %}
+  </div>
+  {% endif %}
+  <p class="border-t border-line/60 px-5 py-3 text-xs text-muted">Booked {{ b.created_at|ddatetime }} via {{ b.get_source_display|lower }}</p>
+</div>

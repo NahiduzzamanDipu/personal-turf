@@ -1,0 +1,12 @@
+<div class="card overflow-hidden">
+  <div class="relative aspect-[4/3] bg-raised sm:aspect-[16/9]">
+    <iframe title="Map showing {{ biz.name }}" src="{{ map.embed }}" class="absolute inset-0 h-full w-full border-0 grayscale-[35%] invert-[92%] hue-rotate-180" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+  </div>
+  <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-muted">{{ biz.address }}</p>
+    <div class="flex gap-2">
+      <a href="{{ map.directions }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary flex-1 sm:flex-none">{% icon 'navigation' 'h-4 w-4' %} Directions</a>
+      <a href="{{ map.search }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="Open in Google Maps">{% icon 'external' 'h-4 w-4' %}</a>
+    </div>
+  </div>
+</div>

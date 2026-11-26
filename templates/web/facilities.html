@@ -1,0 +1,41 @@
+{% extends "web/layout.html" %}
+{% load i18n %}
+{% block title %}{% translate "Facilities" %} · {{ biz.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "Facilities" %}</p>
+  <h1 class="h-display text-3xl">{% translate "Built for players, run like a club" %}</h1>
+  <p class="mb-8 mt-2 max-w-2xl text-muted">{% translate "Every pitch and amenity below is maintained daily. Tap a turf to see live availability." %}</p>
+  <div class="grid gap-5">
+    {% for f in bookable %}
+    <article class="card grid overflow-hidden md:grid-cols-[1.1fr_1fr]">
+      <div class="aspect-[16/10] bg-raised bg-cover bg-center md:aspect-auto" style="background-image:url('{{ f.first_image|default:'/static/media/turf-day.svg' }}')" role="img" aria-label="{{ f.name }}"></div>
+      <div class="p-5 sm:p-6">
+        <div class="flex flex-wrap items-center gap-2"><h2 class="h-display text-xl">{{ f.name }}</h2><span class="badge badge-neon">{% if f.indoor %}Indoor{% else %}Outdoor{% endif %}</span></div>
+        <p class="mt-2 text-muted">{{ f.description }}</p>
+        <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
+          {% if f.dimensions %}<div class="rounded-xl bg-raised/60 p-3"><dt class="text-xs text-muted">Dimensions</dt><dd class="mt-0.5 font-medium">{{ f.dimensions }}</dd></div>{% endif %}
+          {% if f.surface %}<div class="rounded-xl bg-raised/60 p-3"><dt class="text-xs text-muted">Surface</dt><dd class="mt-0.5 font-medium">{{ f.surface }}</dd></div>{% endif %}
+          {% if f.capacity %}<div class="rounded-xl bg-raised/60 p-3"><dt class="text-xs text-muted">Players</dt><dd class="mt-0.5 font-medium">Up to {{ f.capacity }}</dd></div>{% endif %}
+          <div class="rounded-xl bg-raised/60 p-3"><dt class="text-xs text-muted">Hours</dt><dd class="mt-0.5 font-medium">{{ f.open_minute|minute }} – {{ f.close_minute|minute }}</dd></div>
+          <div class="rounded-xl bg-raised/60 p-3"><dt class="text-xs text-muted">Slot length</dt><dd class="mt-0.5 font-medium">{{ f.slot_minutes }} min</dd></div>
+          <div class="rounded-xl bg-raised/60 p-3"><dt class="text-xs text-muted">From</dt><dd class="mt-0.5 font-medium">{{ f.hourly_price|bdt }}/hr</dd></div>
+        </dl>
+        <div class="mt-4 flex flex-wrap gap-1.5">{% for s in f.sports %}<span class="badge badge-gray">{{ s }}</span>{% endfor %}</div>
+        <a href="/book/?turf={{ f.slug }}" class="btn btn-primary mt-5">{% translate "Check availability" %}</a>
+      </div>
+    </article>
+    {% empty %}<div class="rounded-2xl border border-dashed border-line p-10 text-center text-muted">Facilities coming soon.</div>{% endfor %}
+  </div>
+  {% if amenities %}
+  <h2 class="h-display mb-4 mt-12 text-2xl">{% translate "Amenities" %}</h2>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for a in amenities %}
+    <{% if a.kind == 'GAMING_ZONE' %}a href="/gaming/"{% else %}div{% endif %} class="card p-5 {% if a.kind == 'GAMING_ZONE' %}hover:border-neon/40{% endif %}">
+      <span class="text-neon">{% icon a.icon|default:'building' %}</span><p class="mt-3 font-semibold">{{ a.name }}</p><p class="mt-1 text-sm text-muted">{{ a.description }}</p>
+    </{% if a.kind == 'GAMING_ZONE' %}a{% else %}div{% endif %}>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

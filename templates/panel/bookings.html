@@ -1,0 +1,53 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Bookings{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div><h1 class="h-display text-xl sm:text-2xl">Bookings</h1><p class="mt-1 text-sm text-muted">{{ page.paginator.count }} bookings · {{ sum_total|bdt }} booked · {{ sum_paid|bdt }} collected</p></div>
+  <div class="flex gap-2"><a href="/panel/bookings/export/?{{ request.GET.urlencode }}" class="btn btn-secondary">{% icon 'download' 'h-4 w-4' %} Export CSV</a>{% if can_create %}<a href="/panel/bookings/new/" class="btn btn-primary">{% icon 'plus' 'h-4 w-4' %} New</a>{% endif %}</div>
+</div>
+<form method="get" class="mb-4 space-y-2">
+  <div class="flex gap-2"><div class="relative flex-1"><span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{% icon 'search' 'h-4 w-4' %}</span><input class="input pl-9" name="q" value="{{ g.q }}" placeholder="Booking ID, customer name or phone" aria-label="Search"></div><button class="btn btn-secondary">{% icon 'filter' 'h-4 w-4' %}<span class="hidden sm:inline">Apply</span></button></div>
+  <details class="md:open" {% if g.from or g.to or g.status or g.type or g.payment or g.resource or g.source %}open{% endif %}>
+    <summary class="cursor-pointer text-sm text-muted md:hidden">Filters</summary>
+    <div class="mt-2 grid gap-2 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
+      <label class="flex flex-col gap-1"><span class="label">From</span><input class="input" type="date" name="from" value="{{ g.from }}"></label>
+      <label class="flex flex-col gap-1"><span class="label">To</span><input class="input" type="date" name="to" value="{{ g.to }}"></label>
+      <label class="flex flex-col gap-1"><span class="label">Type</span><select class="input" name="type"><option value="">All</option>{% for t in types %}<option {% if g.type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+      <label class="flex flex-col gap-1"><span class="label">Turf / setup</span><select class="input" name="resource"><option value="">All</option>{% for v, l in resources %}<option value="{{ v }}" {% if g.resource == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="flex flex-col gap-1"><span class="label">Status</span><select class="input" name="status"><option value="">All</option>{% for v, l in statuses %}<option value="{{ v }}" {% if g.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="flex flex-col gap-1"><span class="label">Payment</span><select class="input" name="payment"><option value="">All</option><option value="UNPAID" {% if g.payment == 'UNPAID' %}selected{% endif %}>Unpaid</option><option value="PARTIAL" {% if g.payment == 'PARTIAL' %}selected{% endif %}>Partial</option><option value="PAID" {% if g.payment == 'PAID' %}selected{% endif %}>Paid</option><option value="REFUND_PENDING" {% if g.payment == 'REFUND_PENDING' %}selected{% endif %}>Refund pending</option><option value="REFUNDED" {% if g.payment == 'REFUNDED' %}selected{% endif %}>Refunded</option></select></label>
+      <label class="flex flex-col gap-1"><span class="label">Source</span><select class="input" name="source"><option value="">All</option><option {% if g.source == 'WEB' %}selected{% endif %}>WEB</option><option {% if g.source == 'ADMIN' %}selected{% endif %}>ADMIN</option><option {% if g.source == 'PHONE' %}selected{% endif %}>PHONE</option><option {% if g.source == 'WALK_IN' %}selected{% endif %}>WALK_IN</option><option {% if g.source == 'API' %}selected{% endif %}>API</option></select></label>
+    </div>
+  </details>
+</form>
+{% if not page.object_list %}
+<div class="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-12 text-center"><p class="font-semibold">No bookings match</p><p class="mt-1 text-sm text-muted">Adjust the filters or create a booking manually.</p></div>
+{% else %}
+<ul class="grid gap-2 md:hidden">
+  {% for b in page %}
+  <li><a href="/panel/bookings/{{ b.pk }}/" class="card flex items-start gap-3 p-3.5">
+    <span class="mt-0.5 text-neon">{% if b.type == 'TURF' %}{% icon 'map-pin' 'h-4 w-4' %}{% else %}{% icon 'gamepad' 'h-4 w-4' %}{% endif %}</span>
+    <div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><p class="truncate font-medium">{{ b.customer.name }}</p><span class="text-sm font-semibold">{{ b.total|bdt }}</span></div><p class="truncate text-xs text-muted">{{ b.resource_name }} · {{ b.starts_at|ddate }} · {% trange b.starts_at b.ends_at %}</p><div class="mt-2 flex flex-wrap gap-1.5">{% badge b.status b.status_label %}{% badge b.payment_status %}<span class="font-mono text-[11px] text-muted">{{ b.code }}</span></div></div>
+  </a></li>
+  {% endfor %}
+</ul>
+<div class="card hidden overflow-x-auto md:block">
+  <table class="table">
+    <thead><tr><th>Booking</th><th>Customer</th><th>Resource</th><th>When</th><th>Status</th><th class="text-right">Total / Paid</th></tr></thead>
+    <tbody>
+      {% for b in page %}
+      <tr>
+        <td><a href="/panel/bookings/{{ b.pk }}/" class="font-mono font-medium text-neon hover:underline">{{ b.code }}</a><p class="text-xs text-muted">{{ b.get_source_display|lower }}</p></td>
+        <td><p class="font-medium">{{ b.customer.name }}</p><p class="text-xs text-muted">{{ b.customer.phone }}</p></td>
+        <td>{{ b.resource_name }}{% if b.game_name %}<p class="text-xs text-muted">{{ b.game_name }}</p>{% endif %}</td>
+        <td class="whitespace-nowrap">{{ b.starts_at|ddate }}<p class="text-xs text-muted">{% trange b.starts_at b.ends_at %}</p></td>
+        <td>{% badge b.status b.status_label %}</td>
+        <td class="text-right tabular-nums">{{ b.total|bdt }}<p class="text-xs {% if b.payment_status == 'PAID' %}text-ok{% else %}text-muted{% endif %}">{{ b.amount_paid|bdt }}</p></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "panel/_pager.html" %}
+{% endif %}
+{% endblock %}

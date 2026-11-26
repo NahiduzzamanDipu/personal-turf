@@ -1,0 +1,56 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Booking calendar{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div><h1 class="h-display text-xl sm:text-2xl">Booking calendar</h1><p class="mt-1 text-sm text-muted">{% if view == 'day' %}{{ d|ddate }}{% else %}{{ start|ddate }} – {{ end|ddate }}{% endif %}</p></div>
+  {% if can_create %}<a href="/panel/bookings/new/" class="btn btn-primary">{% icon 'plus' 'h-4 w-4' %} New booking</a>{% endif %}
+</div>
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <div class="flex rounded-xl border border-line p-1">
+    <a href="?date={{ d|date:'Y-m-d' }}&view=day&type={{ type }}" class="rounded-lg px-3 py-1.5 text-sm {% if view == 'day' %}bg-neon text-neon-ink{% else %}text-muted{% endif %}">Day</a>
+    <a href="?date={{ d|date:'Y-m-d' }}&view=week&type={{ type }}" class="rounded-lg px-3 py-1.5 text-sm {% if view == 'week' %}bg-neon text-neon-ink{% else %}text-muted{% endif %}">Week</a>
+    <a href="?date={{ d|date:'Y-m-d' }}&view=month&type={{ type }}" class="rounded-lg px-3 py-1.5 text-sm {% if view == 'month' %}bg-neon text-neon-ink{% else %}text-muted{% endif %}">Month</a>
+  </div>
+  <div class="flex items-center gap-1">
+    <a href="?date={{ prev|date:'Y-m-d' }}&view={{ view }}&type={{ type }}" class="btn btn-secondary btn-sm" aria-label="Previous">{% icon 'chevron-left' 'h-4 w-4' %}</a>
+    <a href="?date={{ today|date:'Y-m-d' }}&view={{ view }}&type={{ type }}" class="btn btn-secondary btn-sm">Today</a>
+    <a href="?date={{ next|date:'Y-m-d' }}&view={{ view }}&type={{ type }}" class="btn btn-secondary btn-sm" aria-label="Next">{% icon 'chevron-right' 'h-4 w-4' %}</a>
+  </div>
+  <div class="flex rounded-xl border border-line p-1 text-sm">
+    <a href="?date={{ d|date:'Y-m-d' }}&view={{ view }}" class="rounded-lg px-3 py-1.5 {% if not type %}bg-raised text-ink{% else %}text-muted{% endif %}">All</a>
+    <a href="?date={{ d|date:'Y-m-d' }}&view={{ view }}&type=TURF" class="rounded-lg px-3 py-1.5 {% if type == 'TURF' %}bg-raised text-ink{% else %}text-muted{% endif %}">Turf</a>
+    <a href="?date={{ d|date:'Y-m-d' }}&view={{ view }}&type=GAMING" class="rounded-lg px-3 py-1.5 {% if type == 'GAMING' %}bg-raised text-ink{% else %}text-muted{% endif %}">Gaming</a>
+  </div>
+</div>
+
+{% if view == 'day' %}
+<div class="card overflow-x-auto">
+  <div class="min-w-[900px]">
+    <div class="relative ml-40 h-8 border-b border-line/60">{% for t in ticks %}<span class="absolute top-2 -translate-x-1/2 text-[10px] text-muted" style="left: {{ t.pct }}%">{{ t.m|minute|cut:":00" }}</span>{% endfor %}</div>
+    {% for r in rows %}
+    <div class="flex border-b border-line/40 last:border-0">
+      <div class="w-40 shrink-0 border-r border-line/40 px-3 py-3 text-sm font-medium">{{ r.name }}<p class="text-[11px] font-normal text-muted">{{ r.type }}</p></div>
+      <div class="relative h-16 flex-1">
+        {% for t in ticks %}<span class="absolute inset-y-0 border-l border-line/30" style="left: {{ t.pct }}%"></span>{% endfor %}
+        {% for x in r.blocks %}<a href="/panel/bookings/{{ x.b.pk }}/" title="{{ x.b.code }} · {{ x.b.customer.name }} · {{ x.b.status_label }}" class="badge-{{ x.tone }} absolute inset-y-2 overflow-hidden rounded-lg border px-2 py-1 text-[11px] leading-tight hover:brightness-125" style="left: {{ x.left }}%; width: {{ x.width }}%"><span class="block truncate font-semibold">{{ x.b.customer.name }}</span><span class="block truncate opacity-80">{{ x.b.starts_at|dtime }}{% if x.b.game_name %} · {{ x.b.game_name }}{% endif %}</span></a>{% endfor %}
+      </div>
+    </div>
+    {% empty %}<p class="p-6 text-center text-sm text-muted">No resources to show.</p>{% endfor %}
+  </div>
+</div>
+{% elif view == 'week' %}
+<div class="card overflow-x-auto">
+  <table class="w-full min-w-[900px] table-fixed text-sm">
+    <thead><tr class="border-b border-line/60"><th class="w-40 px-3 py-2 text-left text-xs font-medium text-muted">Resource</th>{% for dd in days %}<th class="px-2 py-2 text-left text-xs font-medium {% if dd == today %}text-neon{% else %}text-muted{% endif %}"><a href="?date={{ dd|date:'Y-m-d' }}&view=day">{{ dd|date:"D d" }}</a></th>{% endfor %}</tr></thead>
+    <tbody>{% for r in grid %}<tr class="border-b border-line/40 align-top last:border-0"><td class="px-3 py-2 font-medium">{{ r.name }}</td>{% for cell in r.cells %}<td class="px-1.5 py-1.5"><div class="space-y-1">{% for x in cell|slice:":4" %}<a href="/panel/bookings/{{ x.b.pk }}/" class="badge-{{ x.tone }} block truncate rounded-md border px-1.5 py-0.5 text-[11px]">{{ x.b.starts_at|dtime }} {{ x.b.customer.name }}</a>{% endfor %}{% if cell|length > 4 %}<span class="block text-[11px] text-muted">+{{ cell|length|add:"-4" }} more</span>{% endif %}</div></td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% else %}
+<div class="card p-3">
+  <div class="grid grid-cols-7 gap-1 text-center text-xs text-muted"><div class="py-1">Sun</div><div class="py-1">Mon</div><div class="py-1">Tue</div><div class="py-1">Wed</div><div class="py-1">Thu</div><div class="py-1">Fri</div><div class="py-1">Sat</div></div>
+  <div class="grid grid-cols-7 gap-1">
+    {% for c in cells %}{% if c %}<a href="?date={{ c.d|date:'Y-m-d' }}&view=day" class="min-h-[72px] rounded-xl border p-2 text-left transition hover:border-neon/50 {% if c.d == today %}border-neon/60{% else %}border-line/60{% endif %}"><span class="text-xs font-semibold">{{ c.d.day }}</span>{% if c.n %}<p class="mt-1 text-[11px] text-neon">{{ c.n }} booking{{ c.n|pluralize }}</p>{% if fin %}<p class="hidden text-[10px] text-muted sm:block">{{ c.rev|bdt }}</p>{% endif %}{% endif %}</a>{% else %}<div></div>{% endif %}{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

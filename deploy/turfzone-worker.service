@@ -1,0 +1,13 @@
+[Unit]
+Description=Turf & Gaming platform background worker (SMS, reminders, footage, webhooks)
+After=network.target mysql.service
+
+[Service]
+User=turfzone
+WorkingDirectory=/srv/turfzone
+EnvironmentFile=/srv/turfzone/.env
+ExecStart=/srv/turfzone/.venv/bin/python manage.py run_worker
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

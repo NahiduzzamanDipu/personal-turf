@@ -1,0 +1,22 @@
+{% extends "web/layout.html" %}
+{% load i18n %}
+{% block title %}{% translate "Events & tournaments" %} · {{ biz.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "Events" %}</p>
+  <h1 class="h-display mb-8 text-3xl">{% translate "Tournaments & events" %}</h1>
+  <div class="grid gap-4 md:grid-cols-2">
+    {% for e in events %}
+    <a href="/events/{{ e.slug }}/" class="card grid overflow-hidden hover:border-neon/40 sm:grid-cols-[180px_1fr]">
+      <div class="aspect-[16/9] bg-raised bg-cover bg-center sm:aspect-auto" style="background-image:url('{{ e.cover_url|default:'/static/media/turf-night.svg' }}')"></div>
+      <div class="p-4">
+        <div class="flex flex-wrap items-center gap-2">{% if e.ends_at < now %}<span class="badge badge-gray">Finished</span>{% elif e.status == 'OPEN' %}<span class="badge badge-neon">Registration open</span>{% else %}<span class="badge badge-orange">{{ e.get_status_display }}</span>{% endif %}<span class="badge badge-gray">{{ e.get_type_display }}</span></div>
+        <p class="mt-2 text-lg font-semibold">{{ e.title }}</p>
+        <p class="mt-1 flex items-center gap-1.5 text-sm text-muted">{% icon 'calendar' 'h-4 w-4' %}{{ e.starts_at|ddate }} · {{ e.starts_at|dtime }}</p>
+        <p class="mt-1 flex items-center gap-1.5 text-sm text-muted">{% icon 'users' 'h-4 w-4' %}{{ e.n }}{% if e.participant_limit %} / {{ e.participant_limit }}{% endif %} registered · {% if e.fee %}{{ e.fee|bdt }}{% else %}Free{% endif %}</p>
+      </div>
+    </a>
+    {% empty %}<div class="rounded-2xl border border-dashed border-line p-10 text-center md:col-span-2"><p class="font-semibold">No events scheduled</p><p class="mt-1 text-sm text-muted">Follow us on social media to hear about the next tournament first.</p></div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "web/layout.html" %}
+{% block title %}Find a booking · {{ biz.name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="container-x flex justify-center py-12">
+  <div class="w-full max-w-sm">
+    <h1 class="h-display text-2xl">Find your booking</h1>
+    <p class="mb-6 mt-1 text-sm text-muted">Enter the booking ID from your SMS and the mobile number you booked with.</p>
+    <form class="card grid gap-3 p-5" data-ajax="/api/v1/bookings/lookup" data-redirect="lookup" data-notfound="No booking matches that ID and phone number." novalidate>
+      {% csrf_token %}
+      <label class="flex flex-col gap-1.5"><span class="label">Booking ID</span><input class="input font-mono uppercase" name="code" value="{{ code }}" placeholder="TF-XXXXXX" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Mobile used for booking</span><input class="input" name="phone" type="tel" placeholder="01XXXXXXXXX" required></label>
+      <button class="btn btn-primary" type="submit">Find booking</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% if tabs|length > 1 %}
+<div class="scroll-x mb-5 border-b border-line/60" role="tablist">
+  {% for k, l in tabs %}<a href="/panel/c/{{ k }}/" role="tab" aria-selected="{% if k == e.key %}true{% else %}false{% endif %}" class="focus-ring -mb-px flex h-11 shrink-0 items-center border-b-2 px-3 text-sm font-medium {% if k == e.key %}border-neon text-ink{% else %}border-transparent text-muted hover:text-ink{% endif %}">{{ l }}</a>{% endfor %}
+</div>
+{% endif %}

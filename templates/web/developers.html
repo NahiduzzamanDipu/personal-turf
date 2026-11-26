@@ -1,0 +1,52 @@
+{% extends "web/layout.html" %}
+{% block title %}Developer API · {{ biz.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <h1 class="h-display text-3xl">Developer API</h1>
+  <p class="mt-2 max-w-2xl text-muted">JSON REST API at <code class="text-neon">/api/v1</code>. Every response is <code>{ ok: true, data }</code> or <code>{ ok: false, error: { code, message, details } }</code>. Times are ISO-8601 UTC; local dates are Asia/Dhaka <code>YYYY-MM-DD</code>; money is whole BDT.</p>
+  <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <div class="card p-5 text-sm"><p class="font-semibold">Authentication</p><ul class="mt-2 list-disc space-y-1 pl-5 text-muted"><li>Browser: Django session cookie + <code>X-CSRFToken</code> header on writes.</li><li>Server-to-server: <code>Authorization: Bearer tzk_…</code> — scoped API keys from Staff panel → API &amp; Integrations. No CSRF needed.</li><li>Guests: signed booking access tokens (<code>access</code> field).</li></ul></div>
+    <div class="card p-5 text-sm"><p class="font-semibold">Webhooks</p><p class="mt-2 text-muted">Events <code>booking.created</code>, <code>booking.status_changed</code>, <code>payment.recorded</code>, <code>footage.ready</code>. Body <code>{ event, data, sentAt }</code>; header <code>X-Signature</code> = base64url HMAC-SHA256 of the raw body with your secret. Retried with backoff up to 5 times.</p></div>
+  </div>
+  <section class="mt-10">
+    <h2 class="h-display mb-3 text-xl">Endpoints</h2>
+    <div class="card overflow-x-auto">
+      <table class="table min-w-[760px]">
+        <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Purpose</th></tr></thead>
+        <tbody class="font-mono text-xs">
+          <tr><td>GET</td><td>/api/v1/availability?type=TURF&amp;resourceId=&amp;date=YYYY-MM-DD</td><td>none</td><td class="font-sans">Slots with status, session and per-slot price</td></tr>
+          <tr><td>POST</td><td>/api/v1/holds</td><td>none · 30/10 min</td><td class="font-sans">Lock slots during checkout {type, resourceId, date, slotStarts[], previousToken?}</td></tr>
+          <tr><td>DELETE</td><td>/api/v1/holds?token=</td><td>none</td><td class="font-sans">Release a hold</td></tr>
+          <tr><td>POST</td><td>/api/v1/quote</td><td>none</td><td class="font-sans">Price a selection, optional couponCode</td></tr>
+          <tr><td>POST</td><td>/api/v1/bookings</td><td>guest · session · key</td><td class="font-sans">Create booking {…, customer{name, phone, email}, paymentMethod, paymentReference?, holdToken?}</td></tr>
+          <tr><td>POST</td><td>/api/v1/bookings/lookup</td><td>none · 10/10 min</td><td class="font-sans">Guest lookup by {code, phone} → access token</td></tr>
+          <tr><td>POST</td><td>/api/v1/bookings/{id}/cancel</td><td>owner / access</td><td class="font-sans">Self-cancel before deadline</td></tr>
+          <tr><td>POST</td><td>/api/v1/bookings/{id}/reschedule</td><td>owner / access / staff</td><td class="font-sans">Move to new slots</td></tr>
+          <tr><td>POST</td><td>/api/v1/bookings/{id}/footage</td><td>owner</td><td class="font-sans">Request CCTV footage (FULL, FIRST_HALF, SECOND_HALF, CUSTOM)</td></tr>
+          <tr><td>POST</td><td>/api/v1/footage/{id}/link</td><td>owner / cctv staff</td><td class="font-sans">15-minute signed download URL</td></tr>
+          <tr><td>POST</td><td>/api/v1/contact</td><td>none · 5/h</td><td class="font-sans">Contact form</td></tr>
+          <tr><td>POST</td><td>/api/v1/events/{id}/register</td><td>none · 10/h</td><td class="font-sans">Event / tournament registration</td></tr>
+          <tr><td>GET</td><td>/api/v1/admin/resources</td><td>staff</td><td class="font-sans">Turfs and setups with ids</td></tr>
+          <tr><td>GET</td><td>/api/v1/admin/bookings?from=&amp;to=&amp;status=&amp;q=</td><td>bookings.view</td><td class="font-sans">Booking list</td></tr>
+          <tr><td>GET</td><td>/api/v1/admin/bookings/{id}</td><td>bookings.view</td><td class="font-sans">Booking with history and payments</td></tr>
+          <tr><td>POST</td><td>/api/v1/admin/bookings/{id}/status</td><td>per-status</td><td class="font-sans">{to, note} — validated lifecycle transition</td></tr>
+          <tr><td>POST</td><td>/api/v1/admin/bookings/{id}/payments</td><td>payments.record</td><td class="font-sans">{amount, method, transactionId?}</td></tr>
+          <tr><td>POST</td><td>/api/v1/admin/payments/{id}/verify</td><td>payments.record</td><td class="font-sans">{approve: true|false}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="mt-10">
+    <h2 class="h-display mb-3 text-xl">Error codes &amp; limits</h2>
+    <div class="card divide-y divide-line/60 text-sm">
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">400 BAD_REQUEST</code><span class="text-muted">Business rule violated (slot in the past, coupon invalid…)</span></div>
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">401 UNAUTHORIZED</code><span class="text-muted">Sign-in or API key required</span></div>
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">403 FORBIDDEN</code><span class="text-muted">Missing permission or CSRF token</span></div>
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">404 NOT_FOUND</code><span class="text-muted">Missing — also returned when you may not see the record</span></div>
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">409 CONFLICT</code><span class="text-muted">Slot was just taken (double booking prevented)</span></div>
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">422 VALIDATION_ERROR</code><span class="text-muted">Invalid input; details has per-field messages</span></div>
+      <div class="flex flex-wrap gap-3 p-3"><code class="w-56 text-neon">429 RATE_LIMITED</code><span class="text-muted">Too many requests; see Retry-After</span></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

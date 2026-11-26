@@ -1,0 +1,152 @@
+{% extends "web/layout.html" %}
+{% load i18n %}
+{% block head %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block content %}
+<section class="relative overflow-hidden">
+  <div class="absolute inset-0 bg-cover bg-center opacity-60" style="background-image:url('{{ turfs.0.first_image|default:'/static/media/turf-night.svg' }}')" aria-hidden="true"></div>
+  <div class="absolute inset-0 bg-gradient-to-b from-bg/30 via-bg/70 to-bg" aria-hidden="true"></div>
+  <div class="container-x relative pb-10 pt-14 sm:pb-16 sm:pt-24">
+    <span class="badge badge-neon mb-5">{% icon 'zap' 'h-3 w-3' %} {% translate "Live slot availability · Instant SMS confirmation" %}</span>
+    <h1 class="h-display max-w-3xl text-[40px] leading-[1.05] sm:text-6xl">{{ biz.name }}<span class="block text-muted">{{ biz.tagline }}</span></h1>
+    <p class="mt-5 max-w-xl text-base text-muted sm:text-lg">{% translate "Floodlit FIFA-grade turf, a full gaming zone and match video on request — book in under a minute, pay with bKash or at the venue." %}</p>
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <a href="/book/" class="btn btn-primary btn-lg">{% translate "Book Turf" %} {% icon 'arrow-right' 'h-4 w-4' %}</a>
+      <a href="/facilities/" class="btn btn-secondary btn-lg">{% translate "Explore Facilities" %}</a>
+    </div>
+    <dl class="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-white/10 pt-6">
+      <div><dt class="text-xs text-muted">{% translate "Turf from" %}</dt><dd class="font-display text-xl font-semibold">{{ min_turf|bdt }}<span class="text-sm text-muted">/hr</span></dd></div>
+      <div><dt class="text-xs text-muted">{% translate "Gaming from" %}</dt><dd class="font-display text-xl font-semibold">{{ min_game|bdt }}<span class="text-sm text-muted">/hr</span></dd></div>
+      <div><dt class="text-xs text-muted">{% translate "Open" %}</dt><dd class="font-display text-xl font-semibold">{% translate "Till late" %}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="container-x py-10">
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div><p class="mb-2 text-sm font-semibold text-neon">{% translate "Quick booking" %}</p><h2 class="h-display text-2xl sm:text-3xl">{% translate "Today's availability" %}</h2><p class="mt-2 text-muted">{% translate "Tap any green slot to book it. Updated in real time." %}</p></div>
+    <a href="/book/" class="btn btn-outline btn-sm">{% translate "See all dates" %} {% icon 'arrow-right' 'h-4 w-4' %}</a>
+  </div>
+  <div class="grid gap-3 md:grid-cols-2">
+    {% for row in strip %}
+    <div class="card p-4">
+      <div class="mb-3 flex items-center justify-between"><p class="font-semibold">{{ row.turf.name }}</p><span class="text-xs font-medium {% if row.free %}text-ok{% else %}text-bad{% endif %}">{% if row.free %}{{ row.free }} {% translate "slots left today" %}{% else %}{% translate "Fully booked today" %}{% endif %}</span></div>
+      <div class="scroll-x">
+        {% for s in row.slots %}
+        <a href="/book/?turf={{ row.turf.slug }}" class="focus-ring flex h-14 w-[84px] shrink-0 flex-col justify-center rounded-xl border px-2.5 text-xs slot-{{ s.status }}">
+          <span class="font-semibold tabular-nums">{{ s.label }}</span>
+          <span class="opacity-80">{% if s.status == 'AVAILABLE' %}{{ s.price|bdt }}{% elif s.status == 'PENDING' %}Reserved{% elif s.status == 'MAINTENANCE' %}Closed{% else %}Booked{% endif %}</span>
+        </a>
+        {% empty %}<p class="text-sm text-muted">{% translate "No more slots today — check tomorrow." %}</p>{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "Play" %}</p>
+  <h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Pitches built for proper football" %}</h2>
+  <div class="grid gap-4 md:grid-cols-3">
+    {% for f in turfs %}
+    <a href="/book/?turf={{ f.slug }}" class="card group overflow-hidden transition hover:border-neon/40">
+      <div class="aspect-[16/10] bg-raised bg-cover bg-center transition duration-500 group-hover:scale-[1.02]" style="background-image:url('{{ f.first_image|default:'/static/media/turf-day.svg' }}')"></div>
+      <div class="p-4">
+        <div class="flex items-start justify-between gap-2"><p class="font-semibold">{{ f.name }}</p><p class="whitespace-nowrap text-sm text-neon">{{ f.hourly_price|bdt }}/hr</p></div>
+        <p class="mt-1 line-clamp-2 text-sm text-muted">{{ f.description }}</p>
+        <div class="mt-3 flex flex-wrap gap-1.5">{% if f.dimensions %}<span class="badge badge-gray">{{ f.dimensions }}</span>{% endif %}{% for s in f.sports %}<span class="badge badge-gray">{{ s }}</span>{% endfor %}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="container-x py-10">
+  <div class="card relative overflow-hidden p-6 sm:p-10">
+    <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-cover bg-center opacity-70 md:block" style="background-image:url('/static/media/gaming.svg')" aria-hidden="true"></div>
+    <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-gradient-to-r from-surface to-transparent md:block" aria-hidden="true"></div>
+    <div class="relative max-w-md">
+      <span class="badge badge-neon">{% icon 'gamepad' 'h-3 w-3' %} Gaming Zone</span>
+      <h2 class="h-display mt-4 text-3xl">{% translate "Warm down with a controller." %}</h2>
+      <p class="mt-3 text-muted">{{ setups|length }} {% translate "stations — PS5, direct-drive racing rig, 240 Hz PCs and VR. Book by the half hour." %}</p>
+      <div class="mt-6 flex gap-3"><a href="/gaming/" class="btn btn-primary">{% translate "Book gaming" %}</a><a href="/gaming/#setups" class="btn btn-secondary">{% translate "See setups" %}</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="container-x grid gap-8 py-10 lg:grid-cols-[1fr_1.2fr]">
+  <div>
+    <p class="mb-2 text-sm font-semibold text-neon">{% translate "Offers" %}</p><h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "This week's deals" %}</h2>
+    <div class="grid gap-3">
+      {% for o in offers %}
+      <div class="card flex items-start gap-4 p-4">
+        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-neon/10 text-neon">{% icon 'star' %}</div>
+        <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><p class="font-semibold">{{ o.title }}</p>{% if o.badge %}<span class="badge badge-neon">{{ o.badge }}</span>{% endif %}</div>{% if o.description %}<p class="mt-1 text-sm text-muted">{{ o.description }}</p>{% endif %}{% if o.coupon_code %}<p class="mt-2 font-mono text-sm text-neon">{{ o.coupon_code }}</p>{% endif %}</div>
+      </div>
+      {% empty %}<p class="text-sm text-muted">{% translate "No offers running right now." %}</p>{% endfor %}
+    </div>
+  </div>
+  <div>
+    <div class="mb-6 flex items-end justify-between"><div><p class="mb-2 text-sm font-semibold text-neon">{% translate "Pricing" %}</p><h2 class="h-display text-2xl sm:text-3xl">{% translate "Simple, transparent rates" %}</h2></div><a href="/pricing/" class="btn btn-outline btn-sm">{% translate "Full pricing" %}</a></div>
+    <div class="grid gap-3 sm:grid-cols-3">
+      {% for p in packages %}<div class="card p-4"><p class="text-xs font-medium text-muted">{{ p.get_type_display }}</p><p class="mt-1 font-semibold">{{ p.name }}</p><p class="mt-3 font-display text-2xl font-semibold">{{ p.price|bdt }}</p><p class="mt-1 text-xs text-muted">{{ p.hours }} hrs · valid {{ p.validity_days }} days</p></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if events %}
+<section class="container-x py-10">
+  <div class="mb-6 flex items-end justify-between"><div><p class="mb-2 text-sm font-semibold text-neon">{% translate "Compete" %}</p><h2 class="h-display text-2xl sm:text-3xl">{% translate "Upcoming events & tournaments" %}</h2></div><a href="/events/" class="btn btn-outline btn-sm">{% translate "All events" %}</a></div>
+  <div class="grid gap-4 md:grid-cols-3">
+    {% for e in events %}
+    <a href="/events/{{ e.slug }}/" class="card overflow-hidden hover:border-neon/40">
+      <div class="aspect-[16/9] bg-raised bg-cover bg-center" style="background-image:url('{{ e.cover_url|default:'/static/media/turf-night.svg' }}')"></div>
+      <div class="p-4"><p class="flex items-center gap-1.5 text-xs text-neon">{% icon 'calendar' 'h-3.5 w-3.5' %}{{ e.starts_at|ddate }} · {{ e.starts_at|dtime }}</p><p class="mt-1 font-semibold">{{ e.title }}</p><p class="mt-1 text-sm text-muted">{% if e.fee %}Entry {{ e.fee|bdt }}{% else %}Free entry{% endif %}</p></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "Venue" %}</p><h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Everything around the game" %}</h2>
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+    {% for a in amenities %}<div class="card p-4"><span class="text-neon">{% icon a.icon|default:'shield' %}</span><p class="mt-3 font-semibold">{{ a.name }}</p><p class="mt-1 line-clamp-2 text-sm text-muted">{{ a.description }}</p></div>{% endfor %}
+    <div class="card p-4"><span class="text-neon">{% icon 'video' %}</span><p class="mt-3 font-semibold">{% translate "Match footage" %}</p><p class="mt-1 text-sm text-muted">{% translate "Request the CCTV recording of your match from your booking." %}</p></div>
+  </div>
+</section>
+
+{% if gallery %}
+<section class="container-x py-10">
+  <div class="mb-6 flex items-end justify-between"><h2 class="h-display text-2xl sm:text-3xl">{% translate "Inside the arena" %}</h2><a href="/gallery/" class="btn btn-outline btn-sm">{% translate "Open gallery" %}</a></div>
+  <div class="grid grid-cols-2 gap-2 md:grid-cols-3">
+    {% for g in gallery %}<a href="/gallery/" class="overflow-hidden rounded-2xl bg-raised {% if forloop.first %}col-span-2 row-span-2 md:col-span-2{% endif %}"><div class="aspect-square h-full w-full bg-cover bg-center transition duration-500 hover:scale-[1.03]" style="background-image:url('{{ g.thumb_url|default:g.url }}')" role="img" aria-label="{{ g.alt|default:g.title }}"></div></a>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if reviews %}
+<section class="container-x py-10">
+  <h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "What regulars say" %}</h2>
+  <div class="grid gap-3 md:grid-cols-3">
+    {% for r in reviews %}<figure class="card p-5"><span class="text-neon">{% icon 'quote' %}</span><blockquote class="mt-3 text-[15px]">{{ r.text }}</blockquote><figcaption class="mt-4 flex items-center justify-between text-sm"><span class="font-semibold">{{ r.name }}</span><span class="text-warn" aria-label="{{ r.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}<span class="text-line">★</span>{% endif %}{% endfor %}</span></figcaption></figure>{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="container-x grid gap-8 py-10 lg:grid-cols-2">
+  <div><p class="mb-2 text-sm font-semibold text-neon">{% translate "Find us" %}</p><h2 class="h-display mb-2 text-2xl sm:text-3xl">{% translate "Location" %}</h2><p class="mb-6 text-muted">{{ biz.hours }}</p>{% include "web/_map.html" %}</div>
+  <div>
+    <p class="mb-2 text-sm font-semibold text-neon">FAQ</p><h2 class="h-display mb-6 text-2xl sm:text-3xl">{% translate "Good to know" %}</h2>
+    <div class="divide-y divide-line/70 rounded-2xl border border-line/70 bg-surface">
+      {% for f in faqs %}<details class="group p-4"><summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">{{ f.question }}<span class="text-muted transition group-open:rotate-45">+</span></summary><p class="mt-2 text-sm text-muted">{{ f.answer }}</p></details>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="container-x py-10">
+  <div class="card turf-lines flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+    <div><p class="flex items-center gap-2 text-sm text-neon">{% icon 'trophy' 'h-4 w-4' %} {% translate "Ready when you are" %}</p><p class="h-display mt-1 text-2xl">{% translate "Grab tonight's slot before your rivals do." %}</p></div>
+    <a href="/book/" class="btn btn-primary btn-lg">{% translate "Book Turf" %}</a>
+  </div>
+</section>
+{% endblock %}

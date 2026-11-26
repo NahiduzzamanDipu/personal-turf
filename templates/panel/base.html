@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% block ptitle %}Staff panel{% endblock %} · {{ biz.name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block body %}
+<div class="min-h-dvh lg:flex">
+  <aside class="no-print sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line/60 bg-surface/60 lg:flex" id="sidebar">
+    <div class="flex h-16 items-center gap-2.5 border-b border-line/60 px-4">
+      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-neon text-xs font-bold text-neon-ink">{{ biz.name|slice:":2"|upper }}</span>
+      <div class="min-w-0"><p class="truncate text-sm font-semibold">{{ biz.name }}</p><p class="text-[11px] text-muted">Management</p></div>
+    </div>
+    {% include "panel/_nav.html" %}
+    <div class="flex items-center gap-2 border-t border-line/60 p-3">
+      <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">{{ user.name }}</p><p class="text-xs text-muted">{{ user.role.name }}</p></div>
+      <a href="/" class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" title="View site">{% icon 'external' 'h-4 w-4' %}</a>
+      <form method="post" action="/logout/">{% csrf_token %}<button class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" title="Sign out" aria-label="Sign out">{% icon 'logout' 'h-4 w-4' %}</button></form>
+    </div>
+  </aside>
+
+  <header class="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line/60 bg-bg/90 px-3 backdrop-blur-xl lg:hidden">
+    <button type="button" class="focus-ring grid h-10 w-10 place-items-center rounded-lg" data-open="mobile-nav" aria-label="Open menu">{% icon 'menu' %}</button>
+    <p class="truncate text-sm font-semibold">{{ biz.name }}</p>
+    <a href="/panel/notifications/" class="focus-ring relative grid h-10 w-10 place-items-center rounded-lg" aria-label="Notifications">{% icon 'bell' %}{% if unread %}<span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-neon"></span>{% endif %}</a>
+  </header>
+  <dialog id="mobile-nav" class="m-0 h-dvh max-h-none w-72 bg-surface p-0 text-ink" aria-label="Menu">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-line/60 px-4 py-3"><p class="font-semibold">{{ biz.name }}</p><button type="button" data-close class="grid h-10 w-10 place-items-center rounded-lg" aria-label="Close menu">{% icon 'x' %}</button></div>
+      {% include "panel/_nav.html" %}
+      <form method="post" action="/logout/" class="border-t border-line/60 p-3">{% csrf_token %}<button class="btn btn-ghost btn-sm w-full">{% icon 'logout' 'h-4 w-4' %} Sign out</button></form>
+    </div>
+  </dialog>
+
+  <main class="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

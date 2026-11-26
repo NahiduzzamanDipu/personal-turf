@@ -1,0 +1,44 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}{{ e.label }}{% endblock %}
+{% block content %}
+{% include "panel/_tabs.html" %}
+<div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div><h1 class="h-display text-xl sm:text-2xl">{{ e.label }}</h1><p class="mt-1 max-w-2xl text-sm text-muted">{{ e.help|default:page.paginator.count }}{% if e.help %} · {{ page.paginator.count }} total{% else %} total{% endif %}</p></div>
+  <div class="flex gap-2">{% if e.key == 'events' %}<a href="/panel/registrations/" class="btn btn-secondary">Registrations</a>{% endif %}<a href="/panel/c/{{ e.key }}/new/" class="btn btn-primary">{% icon 'plus' 'h-4 w-4' %} Add {{ e.singular|lower }}</a></div>
+</div>
+<form method="get" class="mb-4 flex flex-col gap-2 sm:flex-row">
+  <div class="relative flex-1"><span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{% icon 'search' 'h-4 w-4' %}</span><input class="input pl-9" name="q" value="{{ q }}" placeholder="Search {{ e.label|lower }}…" aria-label="Search"></div>
+  {% for fl in filters %}<select class="input sm:w-48" name="{{ fl.name }}" aria-label="{{ fl.label }}" data-autosubmit><option value="">All {{ fl.label|lower }}</option>{% for v, l in fl.choices %}<option value="{{ v }}" {% if fl.value == v|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% endfor %}
+  <button class="btn btn-secondary">Search</button>
+</form>
+{% if not rows %}
+<div class="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-12 text-center"><p class="font-semibold">{% if q %}No matches{% else %}No {{ e.label|lower }} yet{% endif %}</p>{% if not q %}<a href="/panel/c/{{ e.key }}/new/" class="btn btn-primary mt-4">Add {{ e.singular|lower }}</a>{% endif %}</div>
+{% else %}
+<ul class="grid gap-2 md:hidden">
+  {% for r in rows %}
+  <li class="card flex items-center gap-3 p-3.5">
+    <a href="/panel/c/{{ e.key }}/{{ r.obj.pk }}/" class="min-w-0 flex-1"><p class="truncate font-medium">{{ r.obj }}</p><p class="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">{% for v, f in r.cells|slice:"1:4" %}<span>{% include "panel/_cell.html" %}</span>{% endfor %}</p></a>
+  </li>
+  {% endfor %}
+</ul>
+<div class="card hidden overflow-x-auto md:block">
+  <table class="table">
+    <thead><tr>{% for c, f in cols %}<th>{{ f.verbose_name|capfirst }}</th>{% endfor %}<th class="w-24"></th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        {% for v, f in r.cells %}<td class="{% if forloop.first %}font-medium{% endif %}">{% if forloop.first %}<a href="/panel/c/{{ e.key }}/{{ r.obj.pk }}/" class="hover:text-neon">{% include "panel/_cell.html" %}</a>{% else %}{% include "panel/_cell.html" %}{% endif %}</td>{% endfor %}
+        <td class="text-right">
+          <div class="flex justify-end gap-1">
+            <a href="/panel/c/{{ e.key }}/{{ r.obj.pk }}/" class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label="Edit">{% icon 'edit' 'h-4 w-4' %}</a>
+            <form method="post" action="/panel/c/{{ e.key }}/{{ r.obj.pk }}/delete/" data-confirm="Delete {{ r.obj }}? Items with booking history are deactivated instead.">{% csrf_token %}<button class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-bad/10 hover:text-bad" aria-label="Delete">{% icon 'trash' 'h-4 w-4' %}</button></form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "panel/_pager.html" %}
+{% endif %}
+{% endblock %}

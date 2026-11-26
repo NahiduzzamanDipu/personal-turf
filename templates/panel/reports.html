@@ -1,0 +1,45 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Reports{% endblock %}
+{% block content %}
+<div class="space-y-5">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div><h1 class="h-display text-xl sm:text-2xl">Reports & analytics</h1><p class="mt-1 text-sm text-muted">{{ d_from|ddate }} – {{ d_to|ddate }}</p></div>
+    <div class="no-print flex flex-wrap gap-2">
+      <a href="/panel/reports/export/?{{ request.GET.urlencode }}&kind=bookings" class="btn btn-secondary">{% icon 'download' 'h-4 w-4' %} Bookings CSV</a>
+      {% if fin %}<a href="/panel/reports/export/?{{ request.GET.urlencode }}&kind=payments" class="btn btn-secondary">{% icon 'download' 'h-4 w-4' %} Payments CSV</a>{% endif %}
+      <button type="button" class="btn btn-secondary" data-print>{% icon 'printer' 'h-4 w-4' %} Print</button>
+    </div>
+  </div>
+  <form method="get" class="no-print grid gap-2 sm:grid-cols-2 md:grid-cols-5">
+    <input class="input" type="date" name="from" value="{{ d_from|date:'Y-m-d' }}" aria-label="From">
+    <input class="input" type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" aria-label="To">
+    <select class="input" name="type" aria-label="Area"><option value="">Turf + gaming</option><option value="TURF" {% if g.type == 'TURF' %}selected{% endif %}>Turf</option><option value="GAMING" {% if g.type == 'GAMING' %}selected{% endif %}>Gaming zone</option></select>
+    <select class="input" name="resource" aria-label="Facility"><option value="">All facilities / setups</option>{% for v, l in resources %}<option value="{{ v }}" {% if g.resource == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn btn-primary">Apply</button>
+  </form>
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div class="card p-4"><p class="label">Bookings</p><p class="mt-2 font-display text-2xl font-semibold">{{ r.summary.bookings }}</p><p class="mt-1 text-xs text-muted">{{ r.summary.cancelled }} cancelled · {{ r.summary.no_show }} no-show</p></div>
+    {% if fin %}
+    <div class="card p-4"><p class="label">Collected</p><p class="mt-2 font-display text-2xl font-semibold">{{ r.summary.collected|bdt }}</p><p class="mt-1 text-xs text-muted">Refunded {{ r.summary.refunded|bdt }}</p></div>
+    <div class="card p-4"><p class="label">Booked value</p><p class="mt-2 font-display text-2xl font-semibold">{{ r.summary.gross|bdt }}</p><p class="mt-1 text-xs text-muted">Discounts {{ r.summary.discounts|bdt }}</p></div>
+    <div class="card p-4"><p class="label">Outstanding</p><p class="mt-2 font-display text-2xl font-semibold text-warn">{{ r.summary.outstanding|bdt }}</p><p class="mt-1 text-xs text-muted">Refunds pending {{ r.summary.refunds_pending|bdt }}</p></div>
+    {% endif %}
+    <div class="card p-4"><p class="label">Customers</p><p class="mt-2 font-display text-2xl font-semibold">{{ r.summary.customers }}</p><p class="mt-1 text-xs text-muted">{{ r.summary.repeat }} repeat</p></div>
+  </div>
+  <div class="card p-5"><p class="mb-4 font-semibold">{% if fin %}Daily revenue{% else %}Daily bookings{% endif %}</p>{% include "panel/_charts.html" with money=fin %}</div>
+  <div class="grid gap-4 lg:grid-cols-3">
+    {% if fin %}<div class="card p-5"><p class="mb-4 font-semibold">Revenue by facility / setup</p>{% include "panel/_rank.html" with items=r.by_resource money=True %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Revenue by payment method</p>{% include "panel/_rank.html" with items=r.by_method money=True %}</div>{% endif %}
+    <div class="card p-5"><p class="mb-4 font-semibold">Bookings by facility</p>{% include "panel/_rank.html" with items=r.bookings_by_resource %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Game popularity</p>{% include "panel/_rank.html" with items=r.by_game %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Status breakdown (cancellations)</p>{% include "panel/_rank.html" with items=r.by_status %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Booking source</p>{% include "panel/_rank.html" with items=r.by_source %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Turf utilization</p><ul class="space-y-3 text-sm">{% for u in r.util %}<li><div class="mb-1 flex justify-between"><span>{{ u.name }}</span><span class="text-muted">{{ u.pct }}% · {{ u.used_h }} h</span></div><div class="h-2 rounded-full bg-raised"><div class="h-2 rounded-full bg-neon" style="width: {{ u.pct }}%"></div></div></li>{% endfor %}</ul></div>
+    <div class="card p-5"><p class="mb-4 font-semibold">Staff performance (bookings created)</p>{% include "panel/_rank.html" with items=r.staff_bookings %}</div>
+    {% if fin %}<div class="card p-5"><p class="mb-4 font-semibold">Payments collected by staff</p>{% include "panel/_rank.html" with items=r.by_staff money=True %}</div>{% endif %}
+    <div class="card p-5"><p class="mb-4 font-semibold">SMS delivery</p>{% include "panel/_rank.html" with items=r.sms %}</div>
+    <div class="card p-5"><p class="mb-4 font-semibold">CCTV footage requests</p>{% include "panel/_rank.html" with items=r.footage %}</div>
+  </div>
+  <div class="card p-5"><p class="mb-4 font-semibold">Peak hours (booking start times)</p>{% include "panel/_peak.html" with peak=r.peak %}</div>
+</div>
+{% endblock %}

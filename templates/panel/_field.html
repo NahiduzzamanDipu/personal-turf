@@ -1,0 +1,16 @@
+{% with w=f.field.widget.input_type %}
+<div class="flex flex-col gap-1.5 {% if f.field.widget.input_type == 'checkbox' %}{% elif wide or f.name in 'description,body,answer,rules,prizes,images,gallery,notes,equipment_details,requirements,setups,resource_ids,days_of_week,text,question,url,events' %}sm:col-span-2{% endif %}">
+  {% if f.field.widget.input_type == 'checkbox' and not f.field.widget.allow_multiple_selected %}
+    <label class="mt-6 flex h-11 items-center gap-3 text-sm"><input type="checkbox" name="{{ f.html_name }}" id="{{ f.id_for_label }}" class="check" {% if f.value %}checked{% endif %}> {{ f.label }}</label>
+  {% elif f.field.widget.allow_multiple_selected and f.field.widget.input_type == 'checkbox' %}
+    <span class="label">{{ f.label }}</span>
+    <div class="flex flex-wrap gap-2">
+      {% for opt in f %}<label class="chip h-9 cursor-pointer px-3 text-xs has-[:checked]:border-neon has-[:checked]:bg-neon/10 has-[:checked]:text-neon">{{ opt.tag }}<span>{{ opt.choice_label }}</span></label>{% endfor %}
+    </div>
+  {% else %}
+    <label class="label" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} *{% endif %}</label>
+    {{ f }}
+  {% endif %}
+  {% if f.errors %}<span class="field-error">{{ f.errors.0 }}</span>{% elif f.help_text %}<span class="text-xs text-muted">{{ f.help_text }}</span>{% endif %}
+</div>
+{% endwith %}

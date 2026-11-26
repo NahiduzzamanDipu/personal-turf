@@ -1,0 +1,23 @@
+{% extends "panel/base.html" %}
+{% block ptitle %}Customers{% endblock %}
+{% block content %}
+<h1 class="h-display text-xl sm:text-2xl">Customers</h1>
+<p class="mb-5 mt-1 text-sm text-muted">{{ page.paginator.count }} customers</p>
+<form method="get" class="mb-4 flex flex-col gap-2 sm:flex-row">
+  <div class="relative flex-1"><span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{% icon 'search' 'h-4 w-4' %}</span><input class="input pl-9" name="q" value="{{ g.q }}" placeholder="Name, phone or email" aria-label="Search"></div>
+  <select class="input sm:w-44" name="status" data-autosubmit aria-label="Status"><option value="">All statuses</option><option value="ACTIVE" {% if g.status == 'ACTIVE' %}selected{% endif %}>Active</option><option value="VIP" {% if g.status == 'VIP' %}selected{% endif %}>VIP</option><option value="BLOCKED" {% if g.status == 'BLOCKED' %}selected{% endif %}>Blocked</option></select>
+  <button class="btn btn-secondary">Search</button>
+</form>
+{% if page.object_list %}
+<div class="card divide-y divide-line/60">
+  {% for c in page %}
+  <a href="/panel/customers/{{ c.pk }}/" class="flex items-center gap-3 p-4 hover:bg-white/[0.02]">
+    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold">{{ c.name|slice:":1"|upper }}</span>
+    <div class="min-w-0 flex-1"><p class="flex items-center gap-2 truncate font-medium">{{ c.name }}{% if c.status == 'VIP' %}<span class="badge badge-orange">VIP</span>{% elif c.status == 'BLOCKED' %}<span class="badge badge-red">blocked</span>{% endif %}{% if c.user_id %}<span class="badge badge-gray">account</span>{% endif %}</p><p class="text-xs text-muted">{{ c.phone }} · joined {{ c.created_at|ddate }}{% if c.last %} · last {{ c.last|ddate }}{% endif %}</p></div>
+    <div class="text-right text-sm"><p class="font-semibold">{{ c.paid|default:0|bdt }}</p><p class="text-xs text-muted">{{ c.n }} booking{{ c.n|pluralize }}{% if c.n > 1 %} · repeat{% endif %}</p></div>
+  </a>
+  {% endfor %}
+</div>
+{% include "panel/_pager.html" %}
+{% else %}<div class="rounded-2xl border border-dashed border-line p-10 text-center text-muted">No customers found.</div>{% endif %}
+{% endblock %}

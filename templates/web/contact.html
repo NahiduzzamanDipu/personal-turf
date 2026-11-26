@@ -1,0 +1,33 @@
+{% extends "web/layout.html" %}
+{% load i18n %}
+{% block title %}{% translate "Contact & location" %} · {{ biz.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <p class="mb-2 text-sm font-semibold text-neon">{% translate "Contact" %}</p>
+  <h1 class="h-display text-3xl">{% translate "Come play" %}</h1>
+  <p class="mb-8 mt-2 text-muted">{% translate "Questions about bookings, tournaments or corporate events? Message us." %}</p>
+  <div class="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+    {% include "web/_map.html" %}
+    <div class="grid gap-4">
+      <ul class="card divide-y divide-line/60">
+        <li class="flex items-start gap-3 p-4"><span class="text-neon">{% icon 'map-pin' %}</span><div><p class="text-xs text-muted">Address</p><p class="font-medium">{{ biz.address }}</p></div></li>
+        <li class="flex items-start gap-3 p-4"><span class="text-neon">{% icon 'phone' %}</span><div><p class="text-xs text-muted">Phone</p><a href="tel:{{ biz.phone }}" class="font-medium hover:text-neon">{{ biz.phone }}</a></div></li>
+        <li class="flex items-start gap-3 p-4"><span class="text-neon">{% icon 'message' %}</span><div><p class="text-xs text-muted">WhatsApp</p><a href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener noreferrer" class="font-medium hover:text-neon">{{ biz.whatsapp }}</a></div></li>
+        <li class="flex items-start gap-3 p-4"><span class="text-neon">{% icon 'mail' %}</span><div><p class="text-xs text-muted">Email</p><a href="mailto:{{ biz.email }}" class="font-medium hover:text-neon">{{ biz.email }}</a></div></li>
+        <li class="flex items-start gap-3 p-4"><span class="text-neon">{% icon 'clock' %}</span><div><p class="text-xs text-muted">Hours</p><p class="font-medium">{{ biz.hours }}</p></div></li>
+      </ul>
+      <form class="card grid gap-3 p-5" data-ajax="/api/v1/contact" data-success="Message sent — we'll get back to you soon." data-replace="#contact-done" novalidate>
+        {% csrf_token %}
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5"><span class="label">Name</span><input class="input" name="name" required autocomplete="name"><span class="field-error" data-error="name"></span></label>
+          <label class="flex flex-col gap-1.5"><span class="label">Mobile</span><input class="input" name="phone" type="tel" required placeholder="01XXXXXXXXX"><span class="field-error" data-error="phone"></span></label>
+        </div>
+        <label class="flex flex-col gap-1.5"><span class="label">Email (optional)</span><input class="input" name="email" type="email"><span class="field-error" data-error="email"></span></label>
+        <label class="flex flex-col gap-1.5"><span class="label">Message</span><textarea class="input" name="message" rows="4" required></textarea><span class="field-error" data-error="message"></span></label>
+        <button class="btn btn-primary" type="submit">Send message</button>
+      </form>
+      <div id="contact-done" class="card p-6 text-center" hidden><p class="font-semibold">Thanks!</p><p class="mt-1 text-sm text-muted">We usually reply within a few hours.</p></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

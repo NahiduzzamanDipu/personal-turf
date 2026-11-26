@@ -1,0 +1,16 @@
+<dialog class="sheet" id="nvr-{{ dlg_id }}">
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">{% if n %}Edit {{ n.name }}{% else %}Add NVR{% endif %}</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <form method="post" class="flex flex-1 flex-col">{% csrf_token %}<input type="hidden" name="tab" value="devices"><input type="hidden" name="action" value="nvr_save">{% if n %}<input type="hidden" name="nvr" value="{{ n.pk }}">{% endif %}
+    <div class="grid flex-1 gap-3 overflow-y-auto px-5 py-4 sm:grid-cols-2">
+      <label class="flex flex-col gap-1.5 sm:col-span-2"><span class="label">Name</span><input class="input" name="name" value="{{ n.name|default:'' }}" placeholder="Main NVR" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Host / IP</span><input class="input" name="host" value="{{ n.host|default:'' }}" placeholder="192.168.1.64" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Port</span><input class="input" type="number" name="port" value="{{ n.port|default:80 }}" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Protocol</span><select class="input" name="protocol"><option value="http" {% if n.protocol == 'http' %}selected{% endif %}>HTTP</option><option value="https" {% if n.protocol == 'https' %}selected{% endif %}>HTTPS</option></select></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Time mode</span><select class="input" name="time_mode"><option value="local" {% if n.time_mode != 'utc' %}selected{% endif %}>Device local time (Asia/Dhaka)</option><option value="utc" {% if n.time_mode == 'utc' %}selected{% endif %}>UTC</option></select></label>
+      <label class="flex flex-col gap-1.5"><span class="label">Username</span><input class="input" name="username" autocomplete="off" value="{{ n.username|default:'admin' }}" required></label>
+      <label class="flex flex-col gap-1.5"><span class="label">{% if n %}Password (leave blank to keep){% else %}Password{% endif %}</span><input class="input" type="password" name="password" autocomplete="new-password" {% if not n %}required{% endif %}></label>
+      <p class="text-xs text-muted sm:col-span-2">Use a dedicated low-privilege NVR user with playback/export rights. The password is encrypted on the server and never shown again.</p>
+    </div>
+    <div class="border-t border-line px-5 pb-safe pt-3"><button class="btn btn-primary w-full">Save</button></div>
+  </form>
+</dialog>
