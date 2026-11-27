@@ -28,6 +28,14 @@ ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in env("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 APP_URL = env("APP_URL", "http://localhost:8000").rstrip("/")
 
+# Render sets RENDER_EXTERNAL_HOSTNAME (e.g. myapp.onrender.com); trust it automatically.
+RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
+    if not env("APP_URL"):
+        APP_URL = f"https://{RENDER_HOST}"
+
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
@@ -49,6 +57,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -81,13 +90,15 @@ TEMPLATES = [
     }
 ]
 
-# ── Database: MySQL (default). DB_ENGINE=sqlite is only for quick local tests. ──
-if env("DB_ENGINE", "mysql") == "sqlite":
+# ── Database: MySQL (default) or TiDB Cloud (MySQL-compatible, DB_ENGINE=tidb).
+#    DB_ENGINE=sqlite is only for quick local tests. ──
+DB_ENGINE = env("DB_ENGINE", "mysql")
+if DB_ENGINE == "sqlite":
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / env("SQLITE_NAME", "db.sqlite3")}}
 else:
     DATABASES = {
         "default": {
-            "ENGINE": "django.db.backends.mysql",
+            "ENGINE": "django_tidb" if DB_ENGINE == "tidb" else "django.db.backends.mysql",
             "NAME": env("DB_NAME", "turfzone"),
             "USER": env("DB_USER", "turfzone"),
             "PASSWORD": env("DB_PASSWORD", ""),
@@ -103,6 +114,9 @@ else:
             "TEST": {"CHARSET": "utf8mb4", "COLLATION": "utf8mb4_unicode_ci"},
         }
     }
+    # Cloud databases (TiDB Cloud, PlanetScale, managed MySQL) require TLS: point DB_SSL_CA at the CA bundle.
+    if env("DB_SSL_CA"):
+        DATABASES["default"]["OPTIONS"]["ssl"] = {"ca": env("DB_SSL_CA")}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
@@ -126,6 +140,15 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# WhiteNoise serves hashed, compressed static files directly from the app (no Nginx needed on PaaS hosts).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+# Serve uploaded media from Django when there is no web server in front (e.g. Render). Off by default.
+SERVE_MEDIA = env_bool("SERVE_MEDIA", False)
+# Shared secret for the scheduler endpoint /internal/cron/ (used instead of a worker process on free hosts).
+CRON_TOKEN = env("CRON_TOKEN", "")
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / env("MEDIA_DIR", "media")
@@ -145,6 +168,7 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", True)
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = int(env("DJANGO_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True

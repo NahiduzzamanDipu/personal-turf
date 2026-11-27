@@ -1,0 +1,22 @@
+name: Scheduler
+
+# Free hosting has no always-on worker: this calls /internal/cron/ every 10 minutes to send
+# queued SMS/email, booking reminders, footage exports and webhooks, and to clean expired holds.
+# Needs repository secrets SITE_URL (e.g. https://turfzone.onrender.com) and CRON_TOKEN.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run due jobs
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_TOKEN: ${{ secrets.CRON_TOKEN }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_TOKEN" ]; then echo "SITE_URL / CRON_TOKEN secrets not set; skipping."; exit 0; fi
+          curl -fsS --max-time 120 -H "X-Cron-Token: $CRON_TOKEN" "$SITE_URL/internal/cron/"

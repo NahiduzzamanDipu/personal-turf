@@ -148,3 +148,13 @@ def test_api_key_scopes(client, staff, turf, day, slot):
     r = jpost(client, f"/api/v1/admin/bookings/{b.pk}/status", {"to": "CANCELLED"}, HTTP_AUTHORIZATION=f"Bearer {raw}")
     assert r.status_code == 403  # key lacks bookings.cancel even though its creator is an admin
     assert client.get("/api/v1/admin/bookings", HTTP_AUTHORIZATION="Bearer tzk_abcd1234_wrongwrongwrongwrongwrong").status_code == 401
+
+
+@pytest.mark.django_db
+def test_cron_endpoint_requires_token(client, settings):
+    settings.CRON_TOKEN = "t" * 32
+    assert client.get("/internal/cron/").status_code == 403
+    assert client.get("/internal/cron/", HTTP_X_CRON_TOKEN="wrong").status_code == 403
+    r = client.get("/internal/cron/", HTTP_X_CRON_TOKEN="t" * 32)
+    assert r.status_code == 200 and r.json()["ok"]
+    assert client.get("/healthz").status_code == 200

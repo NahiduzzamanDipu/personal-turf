@@ -35,7 +35,7 @@ python manage.py run_worker       # second terminal: SMS, reminders, footage exp
 Sign in at `/login/` with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`; staff land on `/panel/`.
 
 ```bash
-pytest                            # 55 tests on a temporary SQLite DB
+pytest                            # 56 tests on a temporary SQLite DB
 TEST_DB=mysql pytest              # same suite on MySQL (user needs rights on test_turfzone)
 npm install && npm run css        # only when you change templates: rebuilds static/css/app.css
 ```
@@ -99,6 +99,16 @@ templates/  static/  tests/  deploy/
 
 ## Security
 PBKDF2 password hashing and Django validators · login lockout after 5 failures · session cookies (HttpOnly, SameSite=Lax, Secure in production) · CSRF on every browser write · RBAC on every page and endpoint, with 404 for hidden records · form/model validation everywhere · ORM only (no raw SQL) · DB-backed rate limits on public endpoints · upload type, magic-byte and size checks · Fernet encryption for integration secrets and NVR passwords (never sent to the browser) · signed, expiring footage links with access logs · CSP and security headers · CSV formula-injection guard · audit log with redaction · HSTS and SSL redirect in production.
+
+## Free hosting with auto-deploy (Render + TiDB Cloud)
+
+Every push to `main` runs the **Tests** workflow (on MySQL 8.4); when it passes, Render rebuilds and redeploys automatically.
+
+1. **Database — TiDB Cloud Starter (free, MySQL-compatible).** Create a free cluster at tidbcloud.com (region near Render's Singapore), create a database named `turfzone`, and copy the host, user and password from *Connect* (port 4000, TLS required).
+2. **App — Render.** Sign in to render.com with GitHub → **New → Blueprint** → pick this repo. Render reads `render.yaml` and asks for `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Secret key and cron token are generated for you.
+3. **Scheduler.** In the Render dashboard copy the generated `CRON_TOKEN`, then in GitHub → Settings → Secrets → Actions add `CRON_TOKEN` and `SITE_URL` (`https://<your-service>.onrender.com`). The **Scheduler** workflow calls `/internal/cron/` every 10 minutes to send SMS, reminders, footage exports and webhooks.
+
+Free-tier limits: the service sleeps after 15 minutes without traffic (first request takes up to a minute), uploads in `media/` are lost on each redeploy (re-upload or move to object storage), and there is no always-on worker (the scheduler workflow replaces it). Upgrade the Render plan to remove these.
 
 ## Deployment (Ubuntu example)
 1. `apt install python3-venv mysql-server nginx`; create the DB with `deploy/mysql-setup.sql`.

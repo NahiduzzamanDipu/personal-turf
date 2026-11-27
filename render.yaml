@@ -1,0 +1,40 @@
+# Render Blueprint — free web service, rebuilt automatically on every push to main
+# once the GitHub "Tests" workflow passes. Database: TiDB Cloud Starter (free, MySQL-compatible).
+services:
+  - type: web
+    name: turfzone
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /healthz
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: CRON_TOKEN
+        generateValue: true
+      - key: SERVE_MEDIA
+        value: "1"
+      - key: DB_ENGINE
+        value: tidb
+      - key: DB_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: turfzone
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: WEB_CONCURRENCY
+        value: "2"
