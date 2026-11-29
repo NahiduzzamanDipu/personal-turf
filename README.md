@@ -4,7 +4,7 @@ A booking and management platform for a sports turf with a gaming zone, built fo
 
 Customers browse the venue, check live slot availability, book a turf or gaming station, pay by cash or mobile money, get an SMS confirmation, find the venue on Google Maps, and request the CCTV recording of their match afterwards. Staff run everything from a role-based staff panel.
 
-**Stack:** Python 3.12+ · Django 6 · MySQL 8 (utf8mb4) · server-rendered templates with a Tailwind-built design system and small vanilla-JS modules · DB-backed job queue + worker · pytest.
+**Stack:** Python 3.12+ · Django 6 · MySQL 8 (utf8mb4) or PostgreSQL 16 · server-rendered templates with a Tailwind-built design system and small vanilla-JS modules · DB-backed job queue + worker · pytest.
 
 ---
 
@@ -100,15 +100,14 @@ templates/  static/  tests/  deploy/
 ## Security
 PBKDF2 password hashing and Django validators · login lockout after 5 failures · session cookies (HttpOnly, SameSite=Lax, Secure in production) · CSRF on every browser write · RBAC on every page and endpoint, with 404 for hidden records · form/model validation everywhere · ORM only (no raw SQL) · DB-backed rate limits on public endpoints · upload type, magic-byte and size checks · Fernet encryption for integration secrets and NVR passwords (never sent to the browser) · signed, expiring footage links with access logs · CSP and security headers · CSV formula-injection guard · audit log with redaction · HSTS and SSL redirect in production.
 
-## Free hosting with auto-deploy (Render + TiDB Cloud)
+## Free hosting with auto-deploy (Render)
 
-Every push to `main` runs the **Tests** workflow (on MySQL 8.4); when it passes, Render rebuilds and redeploys automatically.
+Every push to `main` runs the **Tests** workflow (MySQL 8.4 and PostgreSQL 16); when it passes, Render rebuilds and redeploys automatically.
 
-1. **Database — TiDB Cloud Starter (free, MySQL-compatible).** Create a free cluster at tidbcloud.com (region near Render's Singapore), create a database named `turfzone`, and copy the host, user and password from *Connect* (port 4000, TLS required).
-2. **App — Render.** Sign in to render.com with GitHub → **New → Blueprint** → pick this repo. Render reads `render.yaml` and asks for `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`. Secret key and cron token are generated for you.
-3. **Scheduler.** In the Render dashboard copy the generated `CRON_TOKEN`, then in GitHub → Settings → Secrets → Actions add `CRON_TOKEN` and `SITE_URL` (`https://<your-service>.onrender.com`). The **Scheduler** workflow calls `/internal/cron/` every 10 minutes to send SMS, reminders, footage exports and webhooks.
+1. Sign in to render.com with GitHub → **New → Blueprint** → pick this repo. `render.yaml` creates the free web service and a free PostgreSQL database and links them (`DATABASE_URL`). Enter `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` for the first staff login; the secret key and cron token are generated.
+2. **Scheduler.** Copy the generated `CRON_TOKEN` from the service's Environment tab, then in GitHub → Settings → Secrets → Actions add `CRON_TOKEN` and `SITE_URL` (`https://<your-service>.onrender.com`). The **Scheduler** workflow calls `/internal/cron/` every 10 minutes for SMS, reminders, footage exports, webhooks and cleanup.
 
-Free-tier limits: the service sleeps after 15 minutes without traffic (first request takes up to a minute), uploads in `media/` are lost on each redeploy (re-upload or move to object storage), and there is no always-on worker (the scheduler workflow replaces it). Upgrade the Render plan to remove these.
+Free-tier limits: **Render deletes free PostgreSQL databases 30 days after creation** (back up with `pg_dump` and restore into a new database, or upgrade); the service sleeps after 15 minutes without traffic; uploads in `media/` are lost on redeploy; there is no always-on worker (the scheduler workflow replaces it). To use MySQL instead, remove `DATABASE_URL` and set `DB_ENGINE` / `DB_*` (TiDB Cloud: `DB_ENGINE=tidb`, `DB_SSL_CA`).
 
 ## Deployment (Ubuntu example)
 1. `apt install python3-venv mysql-server nginx`; create the DB with `deploy/mysql-setup.sql`.

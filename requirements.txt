@@ -1,6 +1,7 @@
 Django>=6.0,<6.1
 mysqlclient>=2.2.1
 django-tidb==6.0.1
+psycopg[binary]==3.3.9
 whitenoise==6.12.0
 requests>=2.32
 cryptography>=44

@@ -1,4 +1,4 @@
-"""Test settings. Uses MySQL when TEST_DB=mysql (needs CREATE DATABASE rights), otherwise a temporary SQLite file."""
+"""Test settings. TEST_DB=mysql or TEST_DB=postgres uses the configured server (needs CREATE DATABASE rights); otherwise a temporary SQLite file."""
 import os
 
 os.environ.setdefault("DJANGO_DEBUG", "1")
@@ -6,7 +6,7 @@ os.environ.setdefault("DJANGO_DEBUG", "1")
 from .settings import *  # noqa: E402,F401,F403
 from .settings import BASE_DIR  # noqa: E402
 
-if os.environ.get("TEST_DB") != "mysql":
+if os.environ.get("TEST_DB") not in ("mysql", "postgres"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",

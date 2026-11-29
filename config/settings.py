@@ -118,6 +118,27 @@ else:
     if env("DB_SSL_CA"):
         DATABASES["default"]["OPTIONS"]["ssl"] = {"ca": env("DB_SSL_CA")}
 
+# PostgreSQL (e.g. Render's free database): DATABASE_URL=postgres://user:pass@host:5432/name overrides the above.
+_db_url = env("DATABASE_URL", "")
+if _db_url.startswith(("postgres://", "postgresql://")):
+    from urllib.parse import unquote, urlsplit
+
+    _u = urlsplit(_db_url)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(_u.path.lstrip("/")),
+            "USER": unquote(_u.username or ""),
+            "PASSWORD": unquote(_u.password or ""),
+            "HOST": _u.hostname or "",
+            "PORT": str(_u.port or 5432),
+            "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "60")),
+            "CONN_HEALTH_CHECKS": True,
+            # Render's internal URL is on a private network; external URLs need TLS.
+            "OPTIONS": {"sslmode": env("DB_SSLMODE", "prefer")},
+        }
+    }
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailOrPhoneBackend"]

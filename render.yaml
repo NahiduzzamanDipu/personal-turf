@@ -1,5 +1,14 @@
-# Render Blueprint — free web service, rebuilt automatically on every push to main
-# once the GitHub "Tests" workflow passes. Database: TiDB Cloud Starter (free, MySQL-compatible).
+# Render Blueprint — free web service + free Postgres, rebuilt automatically on every push to main
+# once the GitHub "Tests" workflow passes.
+# NOTE: Render's free Postgres is deleted 30 days after creation. Before then, back it up and
+# create a new one (or upgrade). MySQL hosts are still supported via DB_ENGINE / DB_* variables.
+databases:
+  - name: turfzone-db
+    plan: free
+    region: singapore
+    databaseName: turfzone
+    user: turfzone
+
 services:
   - type: web
     name: turfzone
@@ -10,6 +19,10 @@ services:
     autoDeployTrigger: checksPass
     healthCheckPath: /healthz
     envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: turfzone-db
+          property: connectionString
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_SECRET_KEY
@@ -18,20 +31,6 @@ services:
         generateValue: true
       - key: SERVE_MEDIA
         value: "1"
-      - key: DB_ENGINE
-        value: tidb
-      - key: DB_SSL_CA
-        value: /etc/ssl/certs/ca-certificates.crt
-      - key: DB_PORT
-        value: "4000"
-      - key: DB_NAME
-        value: turfzone
-      - key: DB_HOST
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
       - key: SEED_ADMIN_EMAIL
         sync: false
       - key: SEED_ADMIN_PASSWORD

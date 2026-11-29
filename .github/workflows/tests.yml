@@ -37,3 +37,29 @@ jobs:
           DJANGO_DEBUG: "0"
           DJANGO_ALLOWED_HOSTS: example.com
       - run: pytest -p no:warnings
+
+  test-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: turfzone
+          POSTGRES_PASSWORD: turfzone
+          POSTGRES_DB: turfzone
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U turfzone" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DJANGO_SECRET_KEY: ci-only-secret
+      DATABASE_URL: postgres://turfzone:turfzone@127.0.0.1:5432/turfzone
+      TEST_DB: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -p no:warnings
