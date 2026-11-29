@@ -4,7 +4,12 @@
 {% block description %}Check live turf availability by Morning, Evening, Night and Midnight sessions and book instantly.{% endblock %}
 {% block content %}
 <div class="container-x py-6 sm:py-10">
-  <h1 class="h-display mb-1 text-2xl sm:text-3xl">{% translate "Book a turf" %}</h1>
+  <div class="mb-1 flex items-center justify-between gap-3">
+    <h1 class="h-display text-2xl sm:text-3xl">{% translate "Book a turf" %}</h1>
+    <button type="button" data-open="booking-video" aria-label="Watch our YouTube video" title="Watch our YouTube video" class="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-[#ff4545] transition hover:border-[#ff4545]/50 hover:bg-[#ff4545]/10">
+      <svg viewBox="0 0 24 24" class="h-6 w-6" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>
+    </button>
+  </div>
   <p class="mb-6 text-sm text-muted">{% translate "Pick a pitch, a date and your time. Slots are held for you while you check out." %}</p>
   {% if has_resources %}
     {% include "web/_booking_flow.html" %}
@@ -12,5 +17,21 @@
     <div class="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-12 text-center"><p class="font-semibold">{% translate "Online booking is not open yet" %}</p><p class="mt-1 text-sm text-muted">{% translate "Please call us to reserve." %}</p></div>
   {% endif %}
 </div>
+<dialog id="booking-video" class="sheet sheet-wide" aria-labelledby="booking-video-title">
+  <div class="flex items-center justify-between px-5 pt-5">
+    <h2 id="booking-video-title" class="h-display text-lg">Watch our video</h2>
+    <button type="button" data-close aria-label="Close video" class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5"><span aria-hidden="true">×</span></button>
+  </div>
+  {% if youtube_video_id %}
+    <div class="mx-5 mb-5 mt-4 aspect-video overflow-hidden rounded-xl bg-black">
+      <iframe data-video-src="https://www.youtube-nocookie.com/embed/{{ youtube_video_id }}?autoplay=1&amp;rel=0" title="{{ biz.name }} booking page video" class="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  {% else %}
+    <div class="mx-5 mb-5 mt-4 rounded-xl border border-dashed border-line px-5 py-10 text-center">
+      <p class="font-semibold">Video coming soon</p>
+      <p class="mt-1 text-sm text-muted">An admin can add a YouTube link in Settings → Booking.</p>
+    </div>
+  {% endif %}
+</dialog>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/booking.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/booking.js' %}" defer></script><script src="{% static 'js/booking-video.js' %}" defer></script>{% endblock %}

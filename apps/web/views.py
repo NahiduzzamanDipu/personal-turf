@@ -15,6 +15,7 @@ from apps.cctv.models import TurfCamera
 from apps.core.errors import AppError
 from apps.core.services import business, get_settings
 from apps.core.timeutil import now, today
+from apps.core.utils import youtube_video_id
 from apps.integrations import maps
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
@@ -106,7 +107,8 @@ def book(request):
     resources = turf_resources()
     initial = next((r["id"] for r in resources if r["slug"] == request.GET.get("turf")), resources[0]["id"] if resources else None)
     cfg = {"type": "TURF", "resources": resources, "initialResourceId": initial, **_checkout_config(request), "days": 14}
-    return render(request, "web/book.html", {"flow": cfg, "has_resources": bool(resources)})
+    video_url = get_settings(["booking.youtubeVideoUrl"])["booking.youtubeVideoUrl"]
+    return render(request, "web/book.html", {"flow": cfg, "has_resources": bool(resources), "youtube_video_id": youtube_video_id(video_url)})
 
 
 def gaming(request):

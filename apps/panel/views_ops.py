@@ -25,7 +25,7 @@ from apps.core.errors import AppError
 from apps.core.models import AuditLog
 from apps.core.services import DEFAULTS, audit, get_settings, rate_limit, set_setting
 from apps.core.timeutil import fmt_date, fmt_time, today
-from apps.core.utils import csv_safe, normalize_bd_phone, sha256
+from apps.core.utils import csv_safe, normalize_bd_phone, sha256, youtube_video_id
 from apps.integrations import registry
 from apps.integrations.maps import embed_key, embed_url
 from apps.integrations.models import ApiLog
@@ -443,6 +443,7 @@ SETTINGS_FORM = [
                   ("business.whatsapp", "WhatsApp", "text"), ("business.email", "Email", "text"), ("business.website", "Website", "text"), ("business.hours", "Business hours (display)", "text"),
                   ("business.lat", "Latitude", "float"), ("business.lng", "Longitude", "float"), ("business.social", "Social links (JSON)", "json"), ("business.defaultLanguage", "Default language (en / bn)", "text")]),
     ("Booking", [("booking.holdMinutes", "Checkout slot hold (minutes)", "int"), ("booking.requireAccount", "Require an account to book", "bool"), ("booking.autoConfirmCash", "Auto-confirm cash bookings with no advance", "bool"),
+                 ("booking.youtubeVideoUrl", "YouTube video shown on the booking page", "youtube"),
                  ("booking.reminderHoursBefore", "Reminder SMS (hours before)", "int"), ("booking.refundPolicy", "Refund / cancellation policy", "textarea")]),
     ("Payments", [("booking.allowedMethods", "Methods customers can choose online", "methods"), ("payments.manualInstructions", "Payment instructions per method (JSON)", "json")]),
     ("Notifications", [("sms.enabled", "SMS notifications enabled", "bool"), ("sms.senderLabel", "Sender label (display)", "text"), ("notifications.adminPhones", "Admin alert phones (comma separated)", "list")]),
@@ -458,6 +459,10 @@ def settings_view(request):
     fields = dict(SETTINGS_FORM).get(section, SETTINGS_FORM[0][1])
     if request.method == "POST":
         try:
+            if section == "Booking":
+                video_url = request.POST.get("booking.youtubeVideoUrl", "").strip()
+                if video_url and not youtube_video_id(video_url):
+                    raise AppError("BAD_REQUEST", "Enter a valid YouTube video URL")
             changed = []
             for key, label, kind in fields:
                 raw = request.POST.get(key, "")
@@ -485,6 +490,8 @@ def settings_view(request):
                     val = [normalize_bd_phone(x) for x in vals]
                     if any(v is None for v in val):
                         raise AppError("BAD_REQUEST", "Admin phones must be valid Bangladesh mobile numbers")
+                elif kind == "youtube":
+                    val = raw.strip()[:1000]
                 else:
                     val = raw.strip()[:1000]
                 set_setting(key, val)

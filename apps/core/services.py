@@ -30,6 +30,7 @@ DEFAULTS = {
     "booking.autoConfirmCash": False,
     "booking.reminderHoursBefore": 2,
     "booking.allowedMethods": ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK"],
+    "booking.youtubeVideoUrl": "",
     "booking.refundPolicy": "Full refund of the advance if cancelled before the cancellation deadline. No refund after the deadline.",
     "payments.manualInstructions": {
         "BKASH": "Send Money to 01700-000000 (Personal) and enter the TrxID.",

@@ -26,7 +26,8 @@
         {% else %}
           <label class="label" for="s-{{ forloop.counter }}">{{ r.label }}</label>
           {% if r.kind == 'textarea' or r.kind == 'json' %}<textarea id="s-{{ forloop.counter }}" class="input {% if r.kind == 'json' %}font-mono text-xs{% endif %}" name="{{ r.key }}" rows="{% if r.kind == 'json' %}6{% else %}3{% endif %}">{{ r.value }}</textarea>
-          {% else %}<input id="s-{{ forloop.counter }}" class="input" name="{{ r.key }}" value="{{ r.value }}" {% if r.kind == 'int' or r.kind == 'float' %}type="number" step="any"{% endif %}>{% endif %}
+          {% else %}<input id="s-{{ forloop.counter }}" class="input" name="{{ r.key }}" value="{{ r.value }}" {% if r.kind == 'int' or r.kind == 'float' %}type="number" step="any"{% elif r.kind == 'youtube' %}type="url" placeholder="https://youtu.be/..."{% endif %}>{% endif %}
+          {% if r.kind == 'youtube' %}<p class="text-xs text-muted">Paste a YouTube video link. The video icon will appear on the public booking page.</p>{% endif %}
         {% endif %}
       </div>
       {% endfor %}
