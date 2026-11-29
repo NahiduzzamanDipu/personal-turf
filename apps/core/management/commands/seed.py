@@ -51,11 +51,24 @@ class Command(BaseCommand):
 
         email = (os.environ.get("SEED_ADMIN_EMAIL") or "admin@turf.test").lower()
         pw = os.environ.get("SEED_ADMIN_PASSWORD")
-        if not User.objects.filter(email=email).exists():
+        existing = User.objects.select_related("role").filter(email=email).first()
+        if existing is None:
             if not pw:
                 raise CommandError("Set SEED_ADMIN_PASSWORD in .env before seeding")
             User.objects.create_superuser(email=email, password=pw)
             self.stdout.write(f"Created super admin {email}")
+        elif existing.role.key != "super_admin":
+            # The owner's email was registered as a normal account (e.g. via the public sign-up page).
+            # Promote it once and give it the temporary password; after that the password is never
+            # touched again, so a password changed in the app survives every redeploy.
+            if not pw:
+                raise CommandError("Set SEED_ADMIN_PASSWORD to promote the existing account")
+            existing.role = Role.objects.get(key="super_admin")
+            existing.is_active = True
+            existing.failed_logins, existing.locked_until = 0, None
+            existing.set_password(pw)
+            existing.save()
+            self.stdout.write(f"Promoted {email} to super admin (temporary password from SEED_ADMIN_PASSWORD)")
         mpw = os.environ.get("SEED_MANAGER_PASSWORD")
         if mpw and not User.objects.filter(email="manager@turf.test").exists():
             User.objects.create_user(email="manager@turf.test", password=mpw, role_key="manager", name="Floor Manager")

@@ -187,3 +187,21 @@ def test_seed_creates_admin_once_and_never_resets_password(roles, monkeypatch):
     u.save()
     call_command("seed")  # redeploy
     assert User.objects.get(pk=u.pk).check_password("Changed-pass-456!")
+
+
+@pytest.mark.django_db
+def test_seed_promotes_registered_owner_once(roles, monkeypatch):
+    from django.core.management import call_command
+
+    u = User.objects.create_user(email="owner@example.com", phone="+8801711000055", password="Registered-pw-1!", name="Owner")
+    assert u.role.key == "customer"
+    monkeypatch.setenv("SEED_ADMIN_EMAIL", "owner@example.com")
+    monkeypatch.setenv("SEED_ADMIN_PASSWORD", "Temp-pass-123!")
+    call_command("seed")
+    u.refresh_from_db()
+    assert u.role.key == "super_admin" and u.check_password("Temp-pass-123!")
+    u.set_password("Changed-pass-456!")
+    u.save()
+    call_command("seed")
+    u.refresh_from_db()
+    assert u.check_password("Changed-pass-456!")
