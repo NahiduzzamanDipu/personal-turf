@@ -158,3 +158,32 @@ def test_cron_endpoint_requires_token(client, settings):
     r = client.get("/internal/cron/", HTTP_X_CRON_TOKEN="t" * 32)
     assert r.status_code == 200 and r.json()["ok"]
     assert client.get("/healthz").status_code == 200
+
+
+@pytest.mark.django_db
+def test_change_own_password_persists(client, staff):
+    client.force_login(staff)
+    assert client.get("/account/password/").status_code == 200
+    r = client.post("/account/password/", {"old_password": "wrong", "new_password1": "N3w-pass-turf!", "new_password2": "N3w-pass-turf!"})
+    assert r.status_code == 200
+    r = client.post("/account/password/", {"old_password": "pw12345678x", "new_password1": "N3w-pass-turf!", "new_password2": "N3w-pass-turf!"})
+    assert r.status_code == 302 and r["Location"] == "/panel/"
+    assert client.get("/panel/").status_code == 200  # still signed in
+    client.post("/logout/")
+    assert client.post("/login/", {"identifier": "staff@turf.test", "password": "N3w-pass-turf!"}).status_code == 302
+    User.objects.get(pk=staff.pk).check_password("N3w-pass-turf!")
+
+
+@pytest.mark.django_db
+def test_seed_creates_admin_once_and_never_resets_password(roles, monkeypatch):
+    from django.core.management import call_command
+
+    monkeypatch.setenv("SEED_ADMIN_EMAIL", "Owner@Example.com")
+    monkeypatch.setenv("SEED_ADMIN_PASSWORD", "Temp-pass-123!")
+    call_command("seed")
+    u = User.objects.get(email="owner@example.com")
+    assert u.is_super and u.check_password("Temp-pass-123!")
+    u.set_password("Changed-pass-456!")
+    u.save()
+    call_command("seed")  # redeploy
+    assert User.objects.get(pk=u.pk).check_password("Changed-pass-456!")

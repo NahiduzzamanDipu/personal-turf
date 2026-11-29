@@ -69,3 +69,37 @@ def register_view(request):
 def logout_view(request):
     logout(request)
     return redirect("/")
+
+
+def password_change_view(request):
+    """Any signed-in user (staff or customer) changes their own password. Stored hashed in the
+    database; other sessions are signed out, this one stays signed in."""
+    from django.contrib import messages
+    from django.contrib.auth import update_session_auth_hash
+    from django.contrib.auth.forms import PasswordChangeForm
+
+    from apps.core.services import audit
+
+    if not request.user.is_authenticated:
+        return redirect(f"/login/?next={request.path}")
+    form = PasswordChangeForm(request.user, request.POST or None)
+    for f in form.fields.values():
+        f.widget.attrs["class"] = "input"
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        update_session_auth_hash(request, user)
+        _end_other_sessions(user.pk, request.session.session_key)
+        audit(user, "user.password_change", "User", user.pk)
+        messages.success(request, "Password changed. Use the new password next time you sign in.")
+        return redirect("/panel/" if user.is_staff_member else "/account/")
+    template = "panel/password_change.html" if request.user.is_staff_member else "web/password_change.html"
+    return render(request, template, {"form": form})
+
+
+def _end_other_sessions(user_id, keep_key):
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    for s in Session.objects.filter(expire_date__gt=timezone.now()).exclude(session_key=keep_key):
+        if str(s.get_decoded().get("_auth_user_id")) == str(user_id):
+            s.delete()

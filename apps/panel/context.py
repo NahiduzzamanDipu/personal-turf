@@ -3,7 +3,7 @@ from .nav import nav_for
 
 def panel(request):
     u = getattr(request, "user", None)
-    if not request.path.startswith("/panel/") or not (u and u.is_authenticated and u.is_staff_member):
+    if not request.path.startswith(("/panel/", "/account/password/")) or not (u and u.is_authenticated and u.is_staff_member):
         return {}
     from apps.notifications.models import InAppNotification
 

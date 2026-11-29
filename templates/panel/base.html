@@ -12,6 +12,7 @@
     {% include "panel/_nav.html" %}
     <div class="flex items-center gap-2 border-t border-line/60 p-3">
       <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">{{ user.name }}</p><p class="text-xs text-muted">{{ user.role.name }}</p></div>
+      <a href="/account/password/" class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" title="Change password" aria-label="Change password">{% icon 'key' 'h-4 w-4' %}</a>
       <a href="/" class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" title="View site">{% icon 'external' 'h-4 w-4' %}</a>
       <form method="post" action="/logout/">{% csrf_token %}<button class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" title="Sign out" aria-label="Sign out">{% icon 'logout' 'h-4 w-4' %}</button></form>
     </div>
@@ -26,6 +27,7 @@
     <div class="flex h-full flex-col">
       <div class="flex items-center justify-between border-b border-line/60 px-4 py-3"><p class="font-semibold">{{ biz.name }}</p><button type="button" data-close class="grid h-10 w-10 place-items-center rounded-lg" aria-label="Close menu">{% icon 'x' %}</button></div>
       {% include "panel/_nav.html" %}
+      <a href="/account/password/" class="btn btn-ghost btn-sm mx-3 mt-2">{% icon 'key' 'h-4 w-4' %} Change password</a>
       <form method="post" action="/logout/" class="border-t border-line/60 p-3">{% csrf_token %}<button class="btn btn-ghost btn-sm w-full">{% icon 'logout' 'h-4 w-4' %} Sign out</button></form>
     </div>
   </dialog>
