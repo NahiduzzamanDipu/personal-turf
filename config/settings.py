@@ -167,6 +167,8 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 # Serve uploaded media from Django when there is no web server in front (e.g. Render). Off by default.
+# A missing static file should not take pages down.
+WHITENOISE_MANIFEST_STRICT = False
 SERVE_MEDIA = env_bool("SERVE_MEDIA", False)
 # Shared secret for the scheduler endpoint /internal/cron/ (used instead of a worker process on free hosts).
 CRON_TOKEN = env("CRON_TOKEN", "")
