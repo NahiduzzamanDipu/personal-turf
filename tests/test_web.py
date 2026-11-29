@@ -205,3 +205,24 @@ def test_seed_promotes_registered_owner_once(roles, monkeypatch):
     call_command("seed")
     u.refresh_from_db()
     assert u.check_password("Changed-pass-456!")
+
+
+@pytest.mark.django_db
+def test_new_seed_password_value_resets_once(roles, monkeypatch):
+    from django.core.management import call_command
+
+    monkeypatch.setenv("SEED_ADMIN_EMAIL", "owner@example.com")
+    monkeypatch.setenv("SEED_ADMIN_PASSWORD", "First-temp-1!")
+    call_command("seed")
+    u = User.objects.get(email="owner@example.com")
+    u.failed_logins = 3
+    u.save()
+    monkeypatch.setenv("SEED_ADMIN_PASSWORD", "Second-temp-2!")
+    call_command("seed")  # new temporary value → applied once, lockout cleared
+    u.refresh_from_db()
+    assert u.check_password("Second-temp-2!") and u.failed_logins == 0
+    u.set_password("Mine-now-3!")
+    u.save()
+    call_command("seed")
+    u.refresh_from_db()
+    assert u.check_password("Mine-now-3!")

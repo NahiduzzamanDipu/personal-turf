@@ -3,6 +3,7 @@ Safe to re-run: roles and admin are ensured; content is only created on an empty
 import os
 from datetime import timedelta
 
+from django.contrib.auth.hashers import check_password, make_password
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -10,6 +11,7 @@ from apps.accounts.models import AccessPermission, Role, User
 from apps.accounts.permissions import DEFAULT_ROLES, PERMISSIONS
 from apps.catalog.models import (Coupon, Event, Facility, Faq, GalleryItem, Game, GameCategory, GamingEquipment, GamingSetup, Offer, Package,
                                  PriceRule, Review, SessionCategory)
+from apps.core.models import Setting
 from apps.core.timeutil import now
 from apps.integrations.registry import ensure_rows
 from apps.notifications.models import NotificationTemplate
@@ -49,26 +51,9 @@ class Command(BaseCommand):
             if created or not role.permissions.exists():
                 role.permissions.set(AccessPermission.objects.filter(key__in=perms))
 
-        email = (os.environ.get("SEED_ADMIN_EMAIL") or "admin@turf.test").lower()
+        email = (os.environ.get("SEED_ADMIN_EMAIL") or "admin@turf.test").strip().lower()
         pw = os.environ.get("SEED_ADMIN_PASSWORD")
-        existing = User.objects.select_related("role").filter(email=email).first()
-        if existing is None:
-            if not pw:
-                raise CommandError("Set SEED_ADMIN_PASSWORD in .env before seeding")
-            User.objects.create_superuser(email=email, password=pw)
-            self.stdout.write(f"Created super admin {email}")
-        elif existing.role.key != "super_admin":
-            # The owner's email was registered as a normal account (e.g. via the public sign-up page).
-            # Promote it once and give it the temporary password; after that the password is never
-            # touched again, so a password changed in the app survives every redeploy.
-            if not pw:
-                raise CommandError("Set SEED_ADMIN_PASSWORD to promote the existing account")
-            existing.role = Role.objects.get(key="super_admin")
-            existing.is_active = True
-            existing.failed_logins, existing.locked_until = 0, None
-            existing.set_password(pw)
-            existing.save()
-            self.stdout.write(f"Promoted {email} to super admin (temporary password from SEED_ADMIN_PASSWORD)")
+        self._ensure_admin(email, pw)
         mpw = os.environ.get("SEED_MANAGER_PASSWORD")
         if mpw and not User.objects.filter(email="manager@turf.test").exists():
             User.objects.create_user(email="manager@turf.test", password=mpw, role_key="manager", name="Floor Manager")
@@ -79,6 +64,33 @@ class Command(BaseCommand):
             return
         self._content()
         self.stdout.write(self.style.SUCCESS("Seed complete."))
+
+    def _ensure_admin(self, email, pw):
+        """Create / promote the owner account and apply SEED_ADMIN_PASSWORD only when that value
+        changes. A password changed inside the app is never overwritten by later deploys; to reset
+        it, put a new temporary password in SEED_ADMIN_PASSWORD and redeploy."""
+        user = User.objects.select_related("role").filter(email=email).first()
+        if user is None:
+            if not pw:
+                raise CommandError("Set SEED_ADMIN_PASSWORD before seeding")
+            user = User.objects.create_superuser(email=email, password=pw)
+            self.stdout.write(f"Created super admin {email}")
+        elif user.role.key != "super_admin":
+            user.role = Role.objects.get(key="super_admin")
+            user.is_active = True
+            user.save(update_fields=["role", "is_active"])
+            self.stdout.write(f"Promoted {email} to super admin")
+        if not pw:
+            return
+        marker = Setting.objects.filter(key="seed.adminPassword").first()
+        applied = marker.value if marker else {}
+        if applied.get("email") == email and applied.get("hash") and check_password(pw, applied["hash"]):
+            return  # this temporary password was already applied once
+        user.set_password(pw)
+        user.failed_logins, user.locked_until = 0, None
+        user.save(update_fields=["password", "failed_logins", "locked_until"])
+        Setting.objects.update_or_create(key="seed.adminPassword", defaults={"value": {"email": email, "hash": make_password(pw)}})
+        self.stdout.write(f"Applied temporary password from SEED_ADMIN_PASSWORD to {email}")
 
     def _content(self):
         for i, (key, name, bn, s, e) in enumerate([("morning", "Morning", "সকাল", 360, 720), ("evening", "Evening", "বিকেল", 720, 1080), ("night", "Night", "রাত", 1080, 1440), ("midnight", "Midnight", "মধ্যরাত", 0, 360)]):
