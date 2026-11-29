@@ -2,7 +2,7 @@
 {% block title %}{{ e.title }} · {{ biz.name }}{% endblock %}
 {% block description %}{{ e.description|truncatechars:150 }}{% endblock %}
 {% block content %}
-<div class="relative h-56 bg-raised bg-cover bg-center sm:h-72" style="background-image:url('{{ e.cover_url|default:'/static/media/turf-night.svg' }}')"><div class="absolute inset-0 bg-gradient-to-t from-bg to-transparent"></div></div>
+<div class="relative h-56 bg-raised bg-cover bg-center sm:h-72" style="background-image:url('{{ e.cover_url|default:'/static/media/turf-night.svg' }}')"><div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-forest/30"></div></div>
 <div class="container-x -mt-16 grid gap-6 pb-10 lg:grid-cols-[1fr_360px]">
   <div class="relative">
     <span class="badge badge-neon">{{ e.get_type_display }}</span>

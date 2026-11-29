@@ -1,6 +1,6 @@
 <ul class="card divide-y divide-line/60">
   {% for b in items %}
-  <li><a href="/account/bookings/{{ b.pk }}/" class="flex items-center gap-3 p-4 hover:bg-white/[0.02]">
+  <li><a href="/account/bookings/{{ b.pk }}/" class="flex items-center gap-3 p-4 hover:bg-raised/60">
     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-raised text-neon">{% if b.type == 'TURF' %}{% icon 'map-pin' %}{% else %}{% icon 'gamepad' %}{% endif %}</span>
     <div class="min-w-0 flex-1"><p class="truncate font-medium">{{ b.resource_name }}{% if b.game_name %} · {{ b.game_name }}{% endif %}</p><p class="text-xs text-muted">{{ b.starts_at|ddate }} · {% trange b.starts_at b.ends_at %} · {{ b.total|bdt }}</p></div>
     {% badge b.status b.status_label %}

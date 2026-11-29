@@ -2,18 +2,18 @@
 {% load i18n %}
 {% block head %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
 {% block content %}
-<section class="relative overflow-hidden">
-  <div class="absolute inset-0 bg-cover bg-center opacity-60" style="background-image:url('{{ turfs.0.first_image|default:'/static/media/turf-night.svg' }}')" aria-hidden="true"></div>
-  <div class="absolute inset-0 bg-gradient-to-b from-bg/30 via-bg/70 to-bg" aria-hidden="true"></div>
-  <div class="container-x relative pb-10 pt-14 sm:pb-16 sm:pt-24">
+<section class="band relative overflow-hidden">
+  <div class="absolute inset-0 bg-cover bg-center opacity-35 mix-blend-luminosity" style="background-image:url('{{ turfs.0.first_image|default:'/static/media/turf-night.svg' }}')" aria-hidden="true"></div>
+  <div class="absolute inset-0 bg-gradient-to-b from-forest/30 via-forest/75 to-forest" aria-hidden="true"></div>
+  <div class="container-x relative pb-14 pt-14 sm:pb-20 sm:pt-24">
     <span class="badge badge-neon mb-5">{% icon 'zap' 'h-3 w-3' %} {% translate "Live slot availability · Instant SMS confirmation" %}</span>
-    <h1 class="h-display max-w-3xl text-[40px] leading-[1.05] sm:text-6xl">{{ biz.name }}<span class="block text-muted">{{ biz.tagline }}</span></h1>
+    <h1 class="h-display max-w-3xl text-[40px] leading-[1.05] sm:text-6xl">{{ biz.name }}<span class="block text-neon">{{ biz.tagline }}</span></h1>
     <p class="mt-5 max-w-xl text-base text-muted sm:text-lg">{% translate "Floodlit FIFA-grade turf, a full gaming zone and match video on request — book in under a minute, pay with bKash or at the venue." %}</p>
     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
       <a href="/book/" class="btn btn-primary btn-lg">{% translate "Book Turf" %} {% icon 'arrow-right' 'h-4 w-4' %}</a>
       <a href="/facilities/" class="btn btn-secondary btn-lg">{% translate "Explore Facilities" %}</a>
     </div>
-    <dl class="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-white/10 pt-6">
+    <dl class="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-line pt-6">
       <div><dt class="text-xs text-muted">{% translate "Turf from" %}</dt><dd class="font-display text-xl font-semibold">{{ min_turf|bdt }}<span class="text-sm text-muted">/hr</span></dd></div>
       <div><dt class="text-xs text-muted">{% translate "Gaming from" %}</dt><dd class="font-display text-xl font-semibold">{{ min_game|bdt }}<span class="text-sm text-muted">/hr</span></dd></div>
       <div><dt class="text-xs text-muted">{% translate "Open" %}</dt><dd class="font-display text-xl font-semibold">{% translate "Till late" %}</dd></div>
@@ -61,9 +61,9 @@
 </section>
 
 <section class="container-x py-10">
-  <div class="card relative overflow-hidden p-6 sm:p-10">
-    <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-cover bg-center opacity-70 md:block" style="background-image:url('/static/media/gaming.svg')" aria-hidden="true"></div>
-    <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-gradient-to-r from-surface to-transparent md:block" aria-hidden="true"></div>
+  <div class="band relative overflow-hidden rounded-3xl p-6 shadow-card sm:p-10">
+    <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-cover bg-center opacity-50 mix-blend-luminosity md:block" style="background-image:url('/static/media/gaming.svg')" aria-hidden="true"></div>
+    <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-gradient-to-r from-forest to-transparent md:block" aria-hidden="true"></div>
     <div class="relative max-w-md">
       <span class="badge badge-neon">{% icon 'gamepad' 'h-3 w-3' %} Gaming Zone</span>
       <h2 class="h-display mt-4 text-3xl">{% translate "Warm down with a controller." %}</h2>
@@ -144,7 +144,7 @@
 </section>
 
 <section class="container-x py-10">
-  <div class="card turf-lines flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+  <div class="band flex rounded-3xl shadow-card flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
     <div><p class="flex items-center gap-2 text-sm text-neon">{% icon 'trophy' 'h-4 w-4' %} {% translate "Ready when you are" %}</p><p class="h-display mt-1 text-2xl">{% translate "Grab tonight's slot before your rivals do." %}</p></div>
     <a href="/book/" class="btn btn-primary btn-lg">{% translate "Book Turf" %}</a>
   </div>

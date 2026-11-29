@@ -3,28 +3,33 @@
 @tailwind utilities;
 
 /* ───────── Design tokens ─────────
-   Dark-first brand. Neon turf green is the single accent; status colours are reserved for
+   Light turf-club brand. Turf green is the single accent; status colours are reserved for
    slot/booking states so they always mean the same thing. */
 :root {
-  --bg: 7 9 13;
-  --surface: 14 18 26;
-  --raised: 21 27 38;
-  --line: 38 46 61;
-  --ink: 240 244 248;
-  --muted: 140 152 170;
-  --neon: 57 255 136;
-  --neon-ink: 4 20 10;
-  --ok: 34 197 94;
-  --bad: 239 68 68;
-  --warn: 249 145 22;
-  --info: 59 130 246;
-  color-scheme: dark;
+  /* Light "turf club" theme: mint-white page, white cards, deep turf-green actions,
+     forest-green bands with lime highlights. Status colours keep one meaning each. */
+  --bg: 243 248 245;
+  --surface: 255 255 255;
+  --raised: 234 242 237;
+  --line: 213 226 218;
+  --ink: 15 35 25;
+  --muted: 84 104 94;
+  --neon: 12 122 66;        /* primary turf green */
+  --neon-ink: 255 255 255;  /* text on primary */
+  --forest: 7 46 31;        /* brand bands, footer, staff sidebar */
+  --forest-2: 11 84 54;
+  --lime: 184 242 78;       /* highlight on dark bands */
+  --ok: 22 163 74;
+  --bad: 220 38 38;
+  --warn: 217 119 6;
+  --info: 37 99 235;
+  color-scheme: light;
 }
 
 html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
 body { @apply bg-bg text-ink font-sans antialiased; text-rendering: optimizeLegibility; }
 html[lang="bn"] body { @apply font-bn; }
-::selection { background: rgb(var(--neon) / 0.3); }
+::selection { background: rgb(var(--lime) / 0.55); }
 [x-cloak], [hidden] { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -36,19 +41,19 @@ html[lang="bn"] body { @apply font-bn; }
   .card { @apply rounded-2xl border border-line/70 bg-surface shadow-card; }
   .label { @apply text-xs font-medium text-muted; }
   .h-display { @apply font-display font-semibold tracking-tight; }
-  .focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-neon/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg; }
-  .input { @apply focus-ring h-11 w-full rounded-xl border border-line bg-raised/60 px-3.5 text-[15px] text-ink placeholder:text-muted/70 transition-colors focus:border-neon/60 disabled:opacity-50; }
+  .focus-ring { @apply outline-none focus-visible:ring-2 focus-visible:ring-neon/70 focus-visible:ring-offset-2 focus-visible:ring-offset-surface; }
+  .input { @apply focus-ring h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted/70 shadow-sm transition-colors focus:border-neon/60 disabled:opacity-50; }
   textarea.input { @apply h-auto min-h-[96px] py-3; }
-  select.input { @apply appearance-none pr-9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c98aa' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+  select.input { @apply appearance-none pr-9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23546a5e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
   input[type="checkbox"].check { @apply h-4 w-4 rounded border-line bg-raised; accent-color: rgb(var(--neon)); }
 
   .btn { @apply focus-ring inline-flex h-11 select-none items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-sm { @apply h-9 gap-1.5 px-3 text-sm; }
   .btn-lg { @apply h-[52px] px-6 text-base; }
   .btn-primary { @apply bg-neon text-neon-ink shadow-glow hover:brightness-110; }
-  .btn-secondary { @apply border border-line bg-raised text-ink hover:bg-line/70; }
+  .btn-secondary { @apply border border-line bg-surface text-ink shadow-sm hover:border-neon/40 hover:bg-raised; }
   .btn-outline { @apply border border-line text-ink hover:border-neon/60 hover:text-neon; }
-  .btn-ghost { @apply text-muted hover:bg-white/5 hover:text-ink; }
+  .btn-ghost { @apply text-muted hover:bg-raised hover:text-ink; }
   .btn-danger { @apply border border-bad/30 bg-bad/15 text-bad hover:bg-bad/25; }
   .btn[aria-busy="true"] { @apply pointer-events-none opacity-70; }
 
@@ -56,7 +61,7 @@ html[lang="bn"] body { @apply font-bn; }
   .badge-green { @apply border-ok/25 bg-ok/10 text-ok; }
   .badge-red { @apply border-bad/25 bg-bad/10 text-bad; }
   .badge-orange { @apply border-warn/25 bg-warn/10 text-warn; }
-  .badge-gray { @apply border-line bg-white/5 text-muted; }
+  .badge-gray { @apply border-line bg-raised text-muted; }
   .badge-blue { @apply border-info/25 bg-info/10 text-info; }
   .badge-neon { @apply border-neon/25 bg-neon/10 text-neon; }
 
@@ -66,30 +71,57 @@ html[lang="bn"] body { @apply font-bn; }
   .scroll-x { @apply flex snap-x snap-mandatory gap-2 overflow-x-auto; scrollbar-width: none; }
   .scroll-x::-webkit-scrollbar { display: none; }
   .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); }
-  .turf-lines { background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px); background-size: 44px 44px; }
+  .turf-lines { background-image: linear-gradient(rgb(12 122 66 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(12 122 66 / 0.06) 1px, transparent 1px); background-size: 44px 44px; }
 
   /* Slot states — colour is meaning: green available, red booked, orange pending, gray unavailable, blue selected */
   .slot { @apply focus-ring relative flex min-h-[64px] w-full flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition active:scale-[0.98] disabled:cursor-not-allowed; }
-  .slot-AVAILABLE { @apply border-ok/35 bg-ok/[0.07] hover:border-ok hover:bg-ok/15; }
+  .slot-AVAILABLE { @apply border-ok/40 bg-ok/[0.08] text-ink hover:border-ok hover:bg-ok/15; }
   .slot-BOOKED { @apply border-bad/25 bg-bad/[0.08] text-bad/80 line-through decoration-bad/40; }
   .slot-PENDING { @apply border-warn/30 bg-warn/[0.08] text-warn/90; }
-  .slot-UNAVAILABLE { @apply border-line/60 bg-white/[0.02] text-muted/60; }
-  .slot-MAINTENANCE { @apply border-line/60 text-muted/70; background-image: repeating-linear-gradient(135deg, transparent, transparent 6px, rgb(255 255 255 / 0.04) 6px, rgb(255 255 255 / 0.04) 12px); }
-  .slot.is-selected { @apply border-info bg-info/20 text-ink ring-1 ring-info; }
+  .slot-UNAVAILABLE { @apply border-line/70 bg-raised/50 text-muted/70; }
+  .slot-MAINTENANCE { @apply border-line/60 text-muted/70; background-image: repeating-linear-gradient(135deg, transparent, transparent 6px, rgb(15 35 25 / 0.05) 6px, rgb(15 35 25 / 0.05) 12px); }
+  .slot.is-selected { @apply border-info bg-info/15 text-ink ring-2 ring-info/60; }
 
   /* Bottom sheet on phones, side panel on desktop (uses <dialog>) */
   dialog.sheet { @apply m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-3xl border-t border-line bg-surface p-0 text-ink md:ml-auto md:mr-0 md:mt-0 md:h-dvh md:max-h-none md:max-w-lg md:rounded-none md:rounded-l-3xl md:border-l md:border-t-0; }
   dialog.sheet.sheet-wide { @apply md:max-w-2xl; }
   dialog.sheet[open] { @apply flex animate-sheet-up flex-col md:animate-fade-in; }
-  dialog.sheet::backdrop { background: rgb(0 0 0 / 0.7); backdrop-filter: blur(4px); }
+  dialog.sheet::backdrop { background: rgb(7 46 31 / 0.45); backdrop-filter: blur(4px); }
 
   .table { @apply w-full text-sm; }
   .table thead { @apply border-b border-line/70 text-left text-xs text-muted; }
   .table th { @apply px-4 py-3 font-medium; }
   .table td { @apply px-4 py-3; }
-  .table tbody tr { @apply border-b border-line/40 last:border-0 hover:bg-white/[0.02]; }
+  .table tbody tr { @apply border-b border-line/50 last:border-0 hover:bg-raised/60; }
 
   .field-error { @apply text-xs text-bad; }
+
+  /* ───────── Forest-green brand bands (hero, CTA, footer, staff sidebar) ─────────
+     Mowed-pitch stripes + soft lime glow. Inside a band, the light-theme utility classes are
+     remapped so the same markup reads correctly on dark green. */
+  .band {
+    color: #fff;
+    background-color: rgb(var(--forest));
+    background-image:
+      radial-gradient(900px 420px at 85% -10%, rgb(var(--lime) / 0.16), transparent 60%),
+      radial-gradient(700px 380px at -10% 110%, rgb(var(--forest-2) / 0.9), transparent 60%),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.035) 0 64px, transparent 64px 128px);
+  }
+  .band .text-ink, .band .hover\:text-ink:hover { color: #fff; }
+  .band .text-muted { color: rgb(255 255 255 / 0.74); }
+  .band .text-neon { color: rgb(var(--lime)); }
+  .band .bg-neon { background-color: rgb(var(--lime)); }
+  .band .text-neon-ink { color: rgb(var(--forest)); }
+  .band .bg-neon\/10 { background-color: rgb(var(--lime) / 0.14); }
+  .band .hover\:bg-raised:hover, .band .hover\:bg-raised\/60:hover { background-color: rgb(255 255 255 / 0.08); }
+  .band [class*="border-line"] { border-color: rgb(255 255 255 / 0.14); }
+  .band .badge-neon { @apply border-lime/40 bg-lime/15 text-lime; }
+  .band .btn-primary { @apply bg-lime text-forest; box-shadow: 0 10px 30px -10px rgb(var(--lime) / 0.7); }
+  .band .btn-secondary { @apply border-white/25 bg-white/10 text-white shadow-none hover:bg-white/20; }
+  .band .btn-outline { @apply border-white/30 text-white hover:border-lime hover:text-lime; }
+  .band .card { @apply border-white/10 bg-white/[0.06] shadow-none backdrop-blur; }
+  .section-title-accent { @apply relative inline-block; }
+  .section-title-accent::after { content: ""; @apply absolute -bottom-2 left-0 h-1 w-12 rounded-full bg-lime; }
   .errorlist { @apply mt-1 text-xs text-bad; }
 }
 

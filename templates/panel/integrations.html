@@ -37,7 +37,7 @@
   </div>
   {% if d.config or d.secrets %}
   <dialog class="sheet sheet-wide" id="int-{{ forloop.counter }}">
-    <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">{{ r.name }}</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+    <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">{{ r.name }}</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close">{% icon 'x' %}</button></div>
     <form method="post" class="flex flex-1 flex-col">{% csrf_token %}<input type="hidden" name="action" value="save"><input type="hidden" name="key" value="{{ r.key }}">
       <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
         <p class="rounded-xl border border-line bg-raised/40 p-3 text-sm text-muted">{{ d.docs }}</p>

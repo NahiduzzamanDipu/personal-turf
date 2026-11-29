@@ -26,7 +26,7 @@
     <div class="card p-5 xl:col-span-2">
       <div class="mb-3 flex items-center justify-between"><p class="font-semibold">Next 6 hours</p><a href="/panel/calendar/" class="text-sm text-muted hover:text-ink">Calendar</a></div>
       {% if s.upcoming %}
-      <ul class="divide-y divide-line/60">{% for b in s.upcoming %}<li><a href="/panel/bookings/{{ b.pk }}/" class="flex items-center gap-3 py-3 hover:bg-white/[0.02]"><span class="w-20 shrink-0 text-sm font-semibold tabular-nums">{{ b.starts_at|dtime }}</span><div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">{{ b.customer.name }} · {{ b.resource_name }}{% if b.game_name %} · {{ b.game_name }}{% endif %}</p><p class="text-xs text-muted">{% trange b.starts_at b.ends_at %} · {{ b.code }}</p></div>{% badge b.status b.status_label %}</a></li>{% endfor %}</ul>
+      <ul class="divide-y divide-line/60">{% for b in s.upcoming %}<li><a href="/panel/bookings/{{ b.pk }}/" class="flex items-center gap-3 py-3 hover:bg-raised/60"><span class="w-20 shrink-0 text-sm font-semibold tabular-nums">{{ b.starts_at|dtime }}</span><div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">{{ b.customer.name }} · {{ b.resource_name }}{% if b.game_name %} · {{ b.game_name }}{% endif %}</p><p class="text-xs text-muted">{% trange b.starts_at b.ends_at %} · {{ b.code }}</p></div>{% badge b.status b.status_label %}</a></li>{% endfor %}</ul>
       {% else %}<p class="py-6 text-center text-sm text-muted">Nothing scheduled in the next 6 hours.</p>{% endif %}
     </div>
     <div class="card p-5">

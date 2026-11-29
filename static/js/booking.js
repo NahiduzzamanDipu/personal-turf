@@ -95,7 +95,7 @@
     a.slots.forEach((s) => { if (s.sessionKey && s.status === "AVAILABLE") counts[s.sessionKey] = (counts[s.sessionKey] || 0) + 1; });
     [{ key: "all", name: "All" }].concat(a.sessions).forEach((s) => {
       const b = el("button", "chip", s.name); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(st.session === s.key));
-      if (s.key !== "all") b.append(el("span", "rounded-full bg-white/5 px-1.5 text-[11px] tabular-nums", String(counts[s.key] || 0)));
+      if (s.key !== "all") b.append(el("span", "rounded-full bg-raised px-1.5 text-[11px] tabular-nums", String(counts[s.key] || 0)));
       b.onclick = () => { st.session = s.key; renderSessions(); renderSlots(); };
       wrap.append(b);
     });
@@ -118,7 +118,7 @@
       b.setAttribute("aria-label", s.label + ", " + (sel ? "selected" : STATUS_TEXT[s.status]) + ", " + bdt(s.price));
       const line = el("span", "mt-0.5 flex w-full items-center justify-between text-[11px]");
       line.append(el("span", sel ? "text-info" : "opacity-80", sel ? "Selected" : s.status === "AVAILABLE" || s.heldByMe ? bdt(s.price) : STATUS_TEXT[s.status]));
-      if (s.status === "AVAILABLE" && s.priceLabel !== "STANDARD" && !sel) line.append(el("span", "rounded bg-white/5 px-1 text-[10px] uppercase tracking-wide text-muted", s.priceLabel.replace("_", "-").toLowerCase()));
+      if (s.status === "AVAILABLE" && s.priceLabel !== "STANDARD" && !sel) line.append(el("span", "rounded bg-raised px-1 text-[10px] uppercase tracking-wide text-muted", s.priceLabel.replace("_", "-").toLowerCase()));
       b.append(el("span", "text-[15px] font-semibold tabular-nums", s.label), line);
       b.onclick = () => toggle(s);
       const li = el("li"); li.append(b); ul.append(li);

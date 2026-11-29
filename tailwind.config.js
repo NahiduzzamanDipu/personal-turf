@@ -16,6 +16,8 @@ module.exports = {
         bad: "rgb(var(--bad) / <alpha-value>)",
         warn: "rgb(var(--warn) / <alpha-value>)",
         info: "rgb(var(--info) / <alpha-value>)",
+        forest: "rgb(var(--forest) / <alpha-value>)",
+        lime: "rgb(var(--lime) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["Manrope", "system-ui", "sans-serif"],
@@ -24,8 +26,8 @@ module.exports = {
       },
       borderRadius: { xl: "14px", "2xl": "20px", "3xl": "28px" },
       boxShadow: {
-        card: "0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -12px rgb(0 0 0 / 0.6)",
-        glow: "0 0 0 1px rgb(var(--neon) / 0.35), 0 8px 30px -8px rgb(var(--neon) / 0.45)",
+        card: "0 1px 2px rgb(15 35 25 / 0.05), 0 10px 28px -14px rgb(15 35 25 / 0.22)",
+        glow: "0 8px 22px -8px rgb(var(--neon) / 0.55)",
       },
       keyframes: {
         "sheet-up": { from: { transform: "translateY(100%)" }, to: { transform: "translateY(0)" } },

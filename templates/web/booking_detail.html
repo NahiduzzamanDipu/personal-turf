@@ -36,7 +36,7 @@
 </div>
 
 <dialog class="sheet" id="cancel-dlg">
-  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Cancel this booking?</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Cancel this booking?</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close">{% icon 'x' %}</button></div>
   <form class="flex flex-1 flex-col" data-ajax="/api/v1/bookings/{{ b.pk }}/cancel" data-success="Booking cancelled" data-reload>
     {% csrf_token %}<input type="hidden" name="access" value="{{ access }}">
     <div class="flex-1 space-y-3 px-5 py-4 text-sm text-muted"><p>Your slot will be released immediately. If you paid an advance, a refund request is created according to our refund policy.</p><label class="flex flex-col gap-1.5"><span class="label">Reason (optional)</span><input class="input" name="reason" maxlength="300"></label></div>
@@ -45,7 +45,7 @@
 </dialog>
 
 <dialog class="sheet" id="footage-dlg">
-  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Request match footage</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Request match footage</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close">{% icon 'x' %}</button></div>
   <form class="flex flex-1 flex-col" data-ajax="/api/v1/bookings/{{ b.pk }}/footage" data-success="Footage requested. We'll SMS you when it's ready." data-reload>
     {% csrf_token %}<input type="hidden" name="access" value="{{ access }}">
     <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -63,7 +63,7 @@
 </dialog>
 
 <dialog class="sheet sheet-wide" id="resched">
-  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Reschedule</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">Reschedule</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close">{% icon 'x' %}</button></div>
   <div class="flex-1 overflow-y-auto px-5 py-4"><div class="scroll-x mb-4" id="rs-dates"></div><div id="rs-slots"><p class="text-sm text-muted">Pick a date.</p></div></div>
   <div class="border-t border-line px-5 pb-safe pt-3"><button type="button" class="btn btn-primary btn-lg w-full" id="rs-save" disabled>Select slots</button></div>
 </dialog>

@@ -30,7 +30,7 @@
         {% for v, f in r.cells %}<td class="{% if forloop.first %}font-medium{% endif %}">{% if forloop.first %}<a href="/panel/c/{{ e.key }}/{{ r.obj.pk }}/" class="hover:text-neon">{% include "panel/_cell.html" %}</a>{% else %}{% include "panel/_cell.html" %}{% endif %}</td>{% endfor %}
         <td class="text-right">
           <div class="flex justify-end gap-1">
-            <a href="/panel/c/{{ e.key }}/{{ r.obj.pk }}/" class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-ink" aria-label="Edit">{% icon 'edit' 'h-4 w-4' %}</a>
+            <a href="/panel/c/{{ e.key }}/{{ r.obj.pk }}/" class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink" aria-label="Edit">{% icon 'edit' 'h-4 w-4' %}</a>
             <form method="post" action="/panel/c/{{ e.key }}/{{ r.obj.pk }}/delete/" data-confirm="Delete {{ r.obj }}? Items with booking history are deactivated instead.">{% csrf_token %}<button class="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-bad/10 hover:text-bad" aria-label="Delete">{% icon 'trash' 'h-4 w-4' %}</button></form>
           </div>
         </td>

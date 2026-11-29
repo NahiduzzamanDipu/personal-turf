@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block body %}
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-neon focus:px-3 focus:py-2 focus:text-neon-ink">{% translate "Skip to content" %}</a>
-<header class="sticky top-0 z-50 border-b border-white/5 bg-bg/75 backdrop-blur-xl">
+<header class="sticky top-0 z-50 border-b border-line/70 bg-surface/85 shadow-sm backdrop-blur-xl">
   <div class="container-x flex h-16 items-center justify-between gap-4">
     <a href="/" class="focus-ring flex items-center gap-2.5 rounded-lg">
       <span class="grid h-9 w-9 place-items-center rounded-xl bg-neon text-neon-ink">
@@ -39,7 +39,7 @@
 
 <main id="main" class="pb-20 lg:pb-0">{% block content %}{% endblock %}</main>
 
-<footer class="mt-20 border-t border-line/60 bg-surface/40 pb-24 lg:pb-0">
+<footer class="band mt-20 pb-24 lg:pb-0">
   <div class="container-x grid gap-10 py-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
     <div>
       <p class="h-display text-lg">{{ biz.name }}</p>
@@ -61,7 +61,7 @@
   </div>
 </footer>
 
-<nav class="fixed inset-x-0 bottom-0 z-50 border-t border-white/5 bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="App">
+<nav class="fixed inset-x-0 bottom-0 z-50 border-t border-line/70 bg-surface/95 shadow-[0_-6px_20px_-12px_rgb(15_35_25/0.25)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden" aria-label="App">
   {% with p=request.path %}
   <ul class="grid grid-cols-5 text-[11px] font-medium">
     <li><a href="/" class="focus-ring flex h-16 flex-col items-center justify-center gap-1 {% if p == '/' %}text-neon{% else %}text-muted{% endif %}" {% if p == '/' %}aria-current="page"{% endif %}>{% icon 'home' 'h-[22px] w-[22px]' %}{% translate "Home" %}</a></li>

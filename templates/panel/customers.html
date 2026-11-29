@@ -11,7 +11,7 @@
 {% if page.object_list %}
 <div class="card divide-y divide-line/60">
   {% for c in page %}
-  <a href="/panel/customers/{{ c.pk }}/" class="flex items-center gap-3 p-4 hover:bg-white/[0.02]">
+  <a href="/panel/customers/{{ c.pk }}/" class="flex items-center gap-3 p-4 hover:bg-raised/60">
     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold">{{ c.name|slice:":1"|upper }}</span>
     <div class="min-w-0 flex-1"><p class="flex items-center gap-2 truncate font-medium">{{ c.name }}{% if c.status == 'VIP' %}<span class="badge badge-orange">VIP</span>{% elif c.status == 'BLOCKED' %}<span class="badge badge-red">blocked</span>{% endif %}{% if c.user_id %}<span class="badge badge-gray">account</span>{% endif %}</p><p class="text-xs text-muted">{{ c.phone }} · joined {{ c.created_at|ddate }}{% if c.last %} · last {{ c.last|ddate }}{% endif %}</p></div>
     <div class="text-right text-sm"><p class="font-semibold">{{ c.paid|default:0|bdt }}</p><p class="text-xs text-muted">{{ c.n }} booking{{ c.n|pluralize }}{% if c.n > 1 %} · repeat{% endif %}</p></div>

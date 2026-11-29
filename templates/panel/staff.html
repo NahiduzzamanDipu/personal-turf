@@ -13,7 +13,7 @@
   <div class="card divide-y divide-line/60">
     {% for s in staff %}
     <details class="group">
-      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm hover:bg-white/[0.02]"><div class="min-w-0"><p class="font-medium">{{ s.name }}{% if s.pk == user.pk %} <span class="text-muted">(you)</span>{% endif %}</p><p class="truncate text-xs text-muted">{{ s.email|default:s.phone }} · {% if s.last_login %}last login {{ s.last_login|ddatetime }}{% else %}never signed in{% endif %}</p></div><div class="flex gap-1.5"><span class="badge badge-neon">{{ s.role.name }}</span>{% if not s.is_active %}<span class="badge badge-red">inactive</span>{% endif %}</div></summary>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm hover:bg-raised/60"><div class="min-w-0"><p class="font-medium">{{ s.name }}{% if s.pk == user.pk %} <span class="text-muted">(you)</span>{% endif %}</p><p class="truncate text-xs text-muted">{{ s.email|default:s.phone }} · {% if s.last_login %}last login {{ s.last_login|ddatetime }}{% else %}never signed in{% endif %}</p></div><div class="flex gap-1.5"><span class="badge badge-neon">{{ s.role.name }}</span>{% if not s.is_active %}<span class="badge badge-red">inactive</span>{% endif %}</div></summary>
       {% if s.role.key != 'super_admin' or user.is_super %}
       <form method="post" class="grid gap-3 border-t border-line/60 bg-raised/30 p-4 sm:grid-cols-2">{% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="user" value="{{ s.pk }}">
         <label class="flex flex-col gap-1.5"><span class="label">Name</span><input class="input" name="name" value="{{ s.name }}"></label>

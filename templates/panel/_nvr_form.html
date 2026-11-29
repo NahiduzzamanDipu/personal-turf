@@ -1,5 +1,5 @@
 <dialog class="sheet" id="nvr-{{ dlg_id }}">
-  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">{% if n %}Edit {{ n.name }}{% else %}Add NVR{% endif %}</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5" aria-label="Close">{% icon 'x' %}</button></div>
+  <div class="flex items-center justify-between px-5 pt-5"><h2 class="h-display text-lg">{% if n %}Edit {{ n.name }}{% else %}Add NVR{% endif %}</h2><button type="button" data-close class="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close">{% icon 'x' %}</button></div>
   <form method="post" class="flex flex-1 flex-col">{% csrf_token %}<input type="hidden" name="tab" value="devices"><input type="hidden" name="action" value="nvr_save">{% if n %}<input type="hidden" name="nvr" value="{{ n.pk }}">{% endif %}
     <div class="grid flex-1 gap-3 overflow-y-auto px-5 py-4 sm:grid-cols-2">
       <label class="flex flex-col gap-1.5 sm:col-span-2"><span class="label">Name</span><input class="input" name="name" value="{{ n.name|default:'' }}" placeholder="Main NVR" required></label>
