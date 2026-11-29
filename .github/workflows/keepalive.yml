@@ -1,0 +1,26 @@
+name: Keep alive
+
+# Render's free web service sleeps after 15 minutes without traffic. Pinging /healthz every
+# 5 minutes keeps it awake (one always-on service fits in Render's 750 free hours per month).
+# GitHub may delay scheduled runs at busy times; for a second safety net add a free external
+# uptime monitor (e.g. UptimeRobot, 5-minute HTTP check) on the same URL.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /healthz
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then echo "SITE_URL secret not set; skipping."; exit 0; fi
+          for i in 1 2 3; do
+            if curl -fsS --max-time 90 "$SITE_URL/healthz"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "Site did not answer"; exit 1
