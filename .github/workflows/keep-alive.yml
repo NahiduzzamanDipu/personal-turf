@@ -1,0 +1,45 @@
+name: Keep alive
+
+# Render Free sleeps after 15 minutes without inbound traffic. Scheduled GitHub Actions
+# requests can be delayed, so this reduces cold starts but does not guarantee 24/7 uptime.
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: render-keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping production health endpoint
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the SITE_URL repository secret to the production HTTPS URL."
+            exit 1
+          fi
+          case "$SITE_URL" in
+            https://*) ;;
+            *) echo "::error::SITE_URL must start with https://"; exit 1 ;;
+          esac
+          SITE_URL="${SITE_URL%/}"
+
+          for attempt in 1 2 3; do
+            echo "Health check attempt ${attempt}/3"
+            if curl --fail --silent --show-error --connect-timeout 5 --max-time 20 \
+              -H "Cache-Control: no-cache" "$SITE_URL/healthz"; then
+              echo
+              echo "Production health check succeeded."
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 5; fi
+          done
+
+          echo "::error::Production health check failed after 3 attempts."
+          exit 1

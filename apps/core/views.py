@@ -2,7 +2,7 @@ import hmac
 import time
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 
@@ -32,9 +32,5 @@ def cron(request):
 
 
 def healthz(request):
-    """Liveness check for the hosting platform (also verifies the database answers)."""
-    from django.db import connection
-
-    with connection.cursor() as c:
-        c.execute("SELECT 1")
-    return JsonResponse({"ok": True})
+    """Lightweight liveness check for Render and external uptime monitoring."""
+    return HttpResponse("OK", content_type="text/plain")
