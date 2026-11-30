@@ -160,6 +160,14 @@ def test_cron_endpoint_requires_token(client, settings):
     assert client.get("/healthz").status_code == 200
 
 
+def test_healthz_is_public_minimal_and_database_free(client):
+    # No django_db mark: any database access here would fail the test.
+    r = client.get("/healthz")
+    assert r.status_code == 200 and r.content == b"OK" and not r.cookies
+    # Uptime monitors commonly use HEAD.
+    assert client.head("/healthz").status_code == 200
+
+
 @pytest.mark.django_db
 def test_change_own_password_persists(client, staff):
     client.force_login(staff)
