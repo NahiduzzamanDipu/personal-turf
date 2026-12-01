@@ -21,8 +21,9 @@ from apps.bookings.models import Booking, Customer, Payment
 from apps.catalog.models import EventRegistration, Facility
 from apps.cctv.models import CctvChannel, FootageRequest, NvrDevice, TurfCamera
 from apps.cctv.services import attach_manual, review, save_nvr, test_nvr
+from apps.core.branding import branding_urls, process_logo_upload
 from apps.core.errors import AppError
-from apps.core.models import AuditLog
+from apps.core.models import AuditLog, SiteBranding
 from apps.core.services import DEFAULTS, audit, get_settings, rate_limit, set_setting
 from apps.core.timeutil import fmt_date, fmt_time, today
 from apps.core.utils import csv_safe, normalize_bd_phone, sha256, youtube_video_id
@@ -442,6 +443,7 @@ SETTINGS_FORM = [
     ("Business", [("business.name", "Business name", "text"), ("business.tagline", "Tagline", "text"), ("business.address", "Address", "textarea"), ("business.phone", "Phone", "text"),
                   ("business.whatsapp", "WhatsApp", "text"), ("business.email", "Email", "text"), ("business.website", "Website", "text"), ("business.hours", "Business hours (display)", "text"),
                   ("business.lat", "Latitude", "float"), ("business.lng", "Longitude", "float"), ("business.social", "Social links (JSON)", "json"), ("business.defaultLanguage", "Default language (en / bn)", "text")]),
+    ("Branding", []),
     ("Booking", [("booking.holdMinutes", "Checkout slot hold (minutes)", "int"), ("booking.requireAccount", "Require an account to book", "bool"), ("booking.autoConfirmCash", "Auto-confirm cash bookings with no advance", "bool"),
                  ("booking.youtubeVideoUrl", "YouTube video shown on the booking page", "youtube"),
                  ("booking.reminderHoursBefore", "Reminder SMS (hours before)", "int"), ("booking.refundPolicy", "Refund / cancellation policy", "textarea")]),
@@ -457,6 +459,41 @@ METHODS = ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "CARD", "OTHER"]
 def settings_view(request):
     section = request.GET.get("tab") or request.POST.get("tab") or "Business"
     fields = dict(SETTINGS_FORM).get(section, SETTINGS_FORM[0][1])
+    if section == "Branding":
+        if request.method == "POST":
+            action = request.POST.get("action")
+            try:
+                if action == "upload":
+                    uploaded = request.FILES.get("logo")
+                    if not uploaded:
+                        raise ValueError("Choose an image to upload.")
+                    image_data, content_type, favicon_data = process_logo_upload(uploaded)
+                    SiteBranding.objects.update_or_create(
+                        pk=1,
+                        defaults={"image_data": image_data, "favicon_data": favicon_data, "content_type": content_type},
+                    )
+                    audit(request.user, "branding.logo.upload", "SiteBranding", "1", {"content_type": content_type, "size_bytes": len(image_data)})
+                    messages.success(request, "Turf profile picture updated")
+                elif action == "remove":
+                    if SiteBranding.objects.filter(pk=1).delete()[0]:
+                        audit(request.user, "branding.logo.remove", "SiteBranding", "1")
+                    messages.success(request, "Turf profile picture removed; default branding restored")
+                else:
+                    raise ValueError("Choose an image action and try again.")
+            except ValueError as e:
+                messages.error(request, str(e))
+            return redirect("/panel/settings/?tab=Branding")
+
+        branding = SiteBranding.objects.only("updated_at").filter(pk=1).first()
+        return render(request, "panel/settings.html", {
+            "tab": section,
+            "sections": [s for s, _ in SETTINGS_FORM],
+            "rows": [],
+            "methods": METHODS,
+            "branding": bool(branding),
+            **branding_urls(branding),
+        })
+
     if request.method == "POST":
         try:
             if section == "Booking":

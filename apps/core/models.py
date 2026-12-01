@@ -11,6 +11,18 @@ class Setting(models.Model):
         return self.key
 
 
+class SiteBranding(models.Model):
+    """Single-site logo stored in the database so it survives ephemeral app filesystems."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    image_data = models.BinaryField()
+    favicon_data = models.BinaryField()
+    content_type = models.CharField(max_length=32)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "Site branding"
+
+
 class AuditLog(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs")
     action = models.CharField(max_length=80)

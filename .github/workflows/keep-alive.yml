@@ -1,27 +1,23 @@
-name: Keep alive
+name: Check production health
 
-# BACKUP ONLY. GitHub delays and drops scheduled runs (this repository's have been hours apart),
-# so this cannot keep a Render Free service awake on its own: that needs a request at least every
-# 15 minutes. The primary ping is an external uptime monitor; see "Keep-alive" in README.md.
-# GitHub also disables schedules in public repositories after 60 days without activity.
+# Manual health check only. A health check reports service health; it does not prevent
+# a Render Free instance from spinning down while idle.
 on:
-  schedule:
-    - cron: "7-59/10 * * * *" # offset from the top of the hour, when GitHub is busiest
   workflow_dispatch:
 
 permissions: {}
 
-# One run at a time; never kill a check that is waiting for a cold start.
+# One run at a time.
 concurrency:
   group: render-keep-alive
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 3
     steps:
-      - name: Ping production health endpoint
+      - name: Check production health endpoint
         env:
           SITE_URL: ${{ secrets.SITE_URL }}
         run: |
@@ -29,19 +25,18 @@ jobs:
             https://*) ;;
             *) echo "::error::SITE_URL secret must be set and start with https://"; exit 1 ;;
           esac
-          url="${SITE_URL%/}/healthz"
+          url="${SITE_URL%/}/health/"
 
-          # A Render Free cold start takes about a minute, so each attempt allows 90 seconds.
           for attempt in 1 2 3; do
-            result="$(curl --silent --show-error --connect-timeout 10 --max-time 90 \
-              --output /dev/null --write-out '%{http_code} %{time_total}' "$url")" || true
+            result="$(curl --silent --show-error --connect-timeout 5 --max-time 20 \
+              --output /dev/null --write-out '%{http_code}' "$url")" || true
             status="${result%% *}"
-            echo "Attempt ${attempt}/3: HTTP ${status:-none} in ${result##* }s"
+            echo "Attempt ${attempt}/3: HTTP ${status:-none}"
             if [ "$status" = "200" ]; then
               echo "Health check succeeded."
               exit 0
             fi
-            if [ "$attempt" -lt 3 ]; then sleep 10; fi
+            if [ "$attempt" -lt 3 ]; then sleep 5; fi
           done
 
           echo "::error::Health check failed after 3 attempts."

@@ -5,9 +5,13 @@
 <header class="sticky top-0 z-50 border-b border-line/70 bg-surface/85 shadow-sm backdrop-blur-xl">
   <div class="container-x flex h-16 items-center justify-between gap-4">
     <a href="/" class="focus-ring flex items-center gap-2.5 rounded-lg">
-      <span class="grid h-9 w-9 place-items-center rounded-xl bg-neon text-neon-ink">
-        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 10h3v4H3M21 10h-3v4h3"/></svg>
-      </span>
+      {% if brand_logo_url %}
+        <img src="{{ brand_logo_url }}" alt="" class="h-10 w-10 shrink-0 rounded-full border border-line object-cover shadow-sm">
+      {% else %}
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-neon text-neon-ink">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 10h3v4H3M21 10h-3v4h3"/></svg>
+        </span>
+      {% endif %}
       <span class="h-display text-[15px] leading-tight">{{ biz.name }}</span>
     </a>
     <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">

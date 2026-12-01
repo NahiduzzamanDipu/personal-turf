@@ -6,6 +6,8 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
     path("", v.home, name="home"),
     path("book/", v.book, name="book"),
+    path("branding/logo/", v.branding_logo, name="branding-logo"),
+    path("branding/favicon/", v.branding_favicon, name="branding-favicon"),
     path("gaming/", v.gaming, name="gaming"),
     path("facilities/", v.facilities, name="facilities"),
     path("about/", v.about, name="about"),

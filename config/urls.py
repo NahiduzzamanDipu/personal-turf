@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/v1/", include("apps.api.urls")),
     path("panel/", include("apps.panel.urls")),
     path("internal/cron/", cron),
+    path("health/", healthz, name="health"),
     path("healthz", healthz),
     path("sitemap.xml", sitemap, {"sitemaps": SITEMAPS}, name="sitemap"),
     path("robots.txt", robots_txt),

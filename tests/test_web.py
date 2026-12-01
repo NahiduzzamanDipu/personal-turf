@@ -1,8 +1,11 @@
 import json
+from io import BytesIO
 from datetime import timedelta
 
 import pytest
-from django.test import Client
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, override_settings
 
 from apps.accounts.models import ApiKey, User
 from apps.bookings.engine import create_booking
@@ -11,12 +14,20 @@ from apps.catalog.models import Facility
 from apps.core.services import get_setting
 from apps.core.timeutil import local_to_utc, today
 from apps.core.utils import sha256
+from apps.core.models import SiteBranding
 
 from .conftest import CUSTOMER
 
 
 def jpost(c, url, data, **kw):
     return c.post(url, json.dumps(data), content_type="application/json", HTTP_HOST="localhost", **kw)
+
+
+def logo_upload(name="logo.png", fmt="PNG", color=(30, 180, 100), size=(128, 128)):
+    data = BytesIO()
+    Image.new("RGB", size, color).save(data, format=fmt)
+    ctype = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}[fmt]
+    return SimpleUploadedFile(name, data.getvalue(), content_type=ctype)
 
 
 @pytest.fixture
@@ -58,6 +69,18 @@ class TestPublicApi:
         for p in ["/", "/book/", "/gaming/", "/facilities/", "/pricing/", "/contact/", "/events/", "/gallery/", "/about/", "/developers/", "/sitemap.xml", "/robots.txt", "/login/", "/register/"]:
             assert client.get(p).status_code == 200, p
 
+    def test_render_liveness_health_route(self, client):
+        r = client.get("/health/")
+        assert r.status_code == 200
+        assert r["Content-Type"].startswith("text/plain")
+        assert r.content == b"OK"
+
+    @override_settings(SECURE_SSL_REDIRECT=True, SECURE_REDIRECT_EXEMPT=[r"^health/$", r"^healthz$"])
+    def test_render_health_paths_are_ssl_redirect_exempt(self, client):
+        for path in ("/health/", "/healthz"):
+            response = client.get(path)
+            assert response.status_code == 200, path
+
 
 @pytest.mark.django_db
 class TestAccounts:
@@ -76,6 +99,66 @@ class TestAccounts:
             client.post("/login/", {"identifier": "staff@turf.test", "password": "wrong"})
         r = client.post("/login/", {"identifier": "staff@turf.test", "password": "pw12345678x"})
         assert r.status_code == 200 and b"Too many failed attempts" in r.content
+
+
+@pytest.mark.django_db
+class TestSiteBranding:
+    def test_upload_replace_and_public_logo_favicon(self, client, staff):
+        client.force_login(staff)
+        response = client.post("/panel/settings/?tab=Branding", {"tab": "Branding", "action": "upload", "logo": logo_upload()})
+        assert response.status_code == 302
+        original = SiteBranding.objects.get(pk=1)
+        assert original.content_type == "image/png"
+
+        page = client.get("/book/")
+        assert b"/branding/logo/?v=" in page.content
+        assert b"/branding/favicon/?v=" in page.content
+        logo_response = client.get("/branding/logo/")
+        assert logo_response.status_code == 200 and logo_response["Content-Type"] == "image/png"
+        assert logo_response["X-Content-Type-Options"] == "nosniff"
+        with Image.open(BytesIO(logo_response.content)) as image:
+            assert image.size == (128, 128)
+        favicon_response = client.get("/branding/favicon/")
+        assert favicon_response.status_code == 200 and favicon_response["Content-Type"] == "image/png"
+        with Image.open(BytesIO(favicon_response.content)) as favicon:
+            assert favicon.size == (64, 64)
+
+        response = client.post("/panel/settings/?tab=Branding", {"tab": "Branding", "action": "upload", "logo": logo_upload("replacement.webp", "WEBP", (200, 40, 30))})
+        assert response.status_code == 302
+        replaced = SiteBranding.objects.get(pk=1)
+        assert replaced.content_type == "image/webp" and bytes(replaced.image_data) != bytes(original.image_data)
+        assert client.get("/branding/logo/")["Content-Type"] == "image/webp"
+
+    def test_remove_restores_default_favicon_and_header(self, client, staff):
+        client.force_login(staff)
+        client.post("/panel/settings/?tab=Branding", {"tab": "Branding", "action": "upload", "logo": logo_upload()})
+        response = client.post("/panel/settings/?tab=Branding", {"tab": "Branding", "action": "remove"})
+        assert response.status_code == 302
+        assert not SiteBranding.objects.filter(pk=1).exists()
+        page = client.get("/book/")
+        assert b"static/media/favicon.svg" in page.content
+        assert b"/branding/logo/?v=" not in page.content
+
+    def test_upload_requires_settings_permission(self, client, roles):
+        response = client.post("/panel/settings/?tab=Branding", {"tab": "Branding", "action": "upload", "logo": logo_upload()})
+        assert response.status_code == 302 and "/login/" in response["Location"]
+        customer = User.objects.create_user(phone="+8801711000077", password="Str0ng-pass-99", name="Customer")
+        client.force_login(customer)
+        response = client.post("/panel/settings/?tab=Branding", {"tab": "Branding", "action": "upload", "logo": logo_upload()})
+        assert response.status_code == 404
+        assert not SiteBranding.objects.exists()
+
+    def test_upload_rejects_bad_format_size_and_dimensions(self, client, staff):
+        client.force_login(staff)
+        url = "/panel/settings/?tab=Branding"
+        invalid = SimpleUploadedFile("logo.svg", b"<svg/>", content_type="image/svg+xml")
+        mismatched = SimpleUploadedFile("logo.png", b"not a png", content_type="image/png")
+        oversized = SimpleUploadedFile("large.png", b"0" * (5 * 1024 * 1024 + 1), content_type="image/png")
+        undersized = logo_upload(size=(16, 16))
+        for upload in (invalid, mismatched, oversized, undersized):
+            response = client.post(url, {"tab": "Branding", "action": "upload", "logo": upload})
+            assert response.status_code == 302
+            assert not SiteBranding.objects.exists()
 
 
 @pytest.mark.django_db

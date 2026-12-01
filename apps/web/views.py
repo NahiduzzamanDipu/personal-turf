@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET
 
 from apps.bookings.access import authorize
 from apps.bookings.engine import get_availability, load_resource
@@ -13,12 +14,41 @@ from apps.bookings.status import CHANGEABLE, can_transition
 from apps.catalog.models import Event, Facility, Faq, GalleryItem, Game, GameCategory, GamingSetup, Offer, Package, PriceRule, Review, SpecialDate
 from apps.cctv.models import TurfCamera
 from apps.core.errors import AppError
+from apps.core.models import SiteBranding
 from apps.core.services import business, get_settings
 from apps.core.timeutil import now, today
 from apps.core.utils import youtube_video_id
 from apps.integrations import maps
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+
+def _branding_image(field, content_type):
+    asset = SiteBranding.objects.filter(pk=1).only(field).first()
+    if not asset:
+        raise Http404
+    response = HttpResponse(bytes(getattr(asset, field)), content_type=content_type)
+    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = "inline"
+    return response
+
+
+@require_GET
+def branding_logo(request):
+    asset = SiteBranding.objects.filter(pk=1).only("image_data", "content_type").first()
+    if not asset or asset.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise Http404
+    response = HttpResponse(bytes(asset.image_data), content_type=asset.content_type)
+    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = "inline"
+    return response
+
+
+@require_GET
+def branding_favicon(request):
+    return _branding_image("favicon_data", "image/png")
 
 
 def _faqs(scope=None):

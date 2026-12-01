@@ -1,4 +1,4 @@
-# Render Blueprint — free web service + free Postgres, rebuilt automatically on every push to main
+# Render Blueprint — free web service + free Postgres, rebuilt after checks on main
 # once the GitHub "Tests" workflow passes.
 # NOTE: Render's free Postgres is deleted 30 days after creation. Before then, back it up and
 # create a new one (or upgrade). MySQL hosts are still supported via DB_ENGINE / DB_* variables.
@@ -17,7 +17,7 @@ services:
     region: singapore
     branch: main
     autoDeployTrigger: checksPass
-    healthCheckPath: /healthz
+    healthCheckPath: /health/
     envVars:
       - key: DATABASE_URL
         fromDatabase:
