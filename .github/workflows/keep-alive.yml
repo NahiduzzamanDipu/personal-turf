@@ -1,8 +1,10 @@
 name: Check production health
 
-# Manual health check only. A health check reports service health; it does not prevent
-# a Render Free instance from spinning down while idle.
+# Scheduled and manual check. Requests every 10 minutes can reduce idle spin-down on Render Free,
+# but GitHub may delay or drop scheduled runs, so this is best effort rather than a guarantee.
 on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *" # Offset from the top of the hour to reduce queue delays.
   workflow_dispatch:
 
 permissions: {}
@@ -10,16 +12,16 @@ permissions: {}
 # One run at a time.
 concurrency:
   group: render-keep-alive
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - name: Check production health endpoint
         env:
-          SITE_URL: ${{ secrets.SITE_URL }}
+          SITE_URL: ${{ secrets.SITE_URL || 'https://turfzone-nklj.onrender.com' }}
         run: |
           case "$SITE_URL" in
             https://*) ;;
@@ -28,7 +30,7 @@ jobs:
           url="${SITE_URL%/}/health/"
 
           for attempt in 1 2 3; do
-            result="$(curl --silent --show-error --connect-timeout 5 --max-time 20 \
+            result="$(curl --silent --show-error --connect-timeout 10 --max-time 90 \
               --output /dev/null --write-out '%{http_code}' "$url")" || true
             status="${result%% *}"
             echo "Attempt ${attempt}/3: HTTP ${status:-none}"
@@ -36,7 +38,7 @@ jobs:
               echo "Health check succeeded."
               exit 0
             fi
-            if [ "$attempt" -lt 3 ]; then sleep 5; fi
+            if [ "$attempt" -lt 3 ]; then sleep 10; fi
           done
 
           echo "::error::Health check failed after 3 attempts."
