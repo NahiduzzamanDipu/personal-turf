@@ -67,7 +67,11 @@ class TestPublicApi:
 
     def test_public_pages(self, client, turf, roles):
         for p in ["/", "/book/", "/gaming/", "/facilities/", "/pricing/", "/contact/", "/events/", "/gallery/", "/about/", "/developers/", "/sitemap.xml", "/robots.txt", "/login/", "/register/"]:
-            assert client.get(p).status_code == 200, p
+            response = client.get(p)
+            assert response.status_code == 200, p
+            if p not in {"/sitemap.xml", "/robots.txt"}:
+                assert b'Developed by <a href="https://mdnahiduzzaman-dipu.pages.dev/" target="_blank" rel="noopener noreferrer"' in response.content, p
+                assert b">MD Nahiduzzaman Dipu</a>" in response.content, p
 
     def test_render_liveness_health_route(self, client):
         r = client.get("/health/")
