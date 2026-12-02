@@ -60,11 +60,8 @@
     <div><p class="text-sm font-semibold">{% translate "Account" %}</p><ul class="mt-3 space-y-2 text-sm text-muted"><li><a class="hover:text-ink" href="/account/">{% translate "My bookings" %}</a></li><li><a class="hover:text-ink" href="/booking/lookup/">{% translate "Find a booking" %}</a></li><li><a class="hover:text-ink" href="/login/">{% translate "Sign in" %}</a></li><li><a class="hover:text-ink" href="/developers/">{% translate "Developer API" %}</a></li></ul></div>
   </div>
   <div class="container-x flex flex-col gap-3 border-t border-line/60 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-    <p>© {% now "Y" %} {{ biz.name }}. {{ biz.hours }}</p>
+    <p>© {% now "Y" %} {{ biz.name }}. {{ biz.hours }} <span aria-hidden="true">·</span> Developed by <a href="https://mdnahiduzzaman-dipu.pages.dev/" target="_blank" rel="noopener noreferrer" class="rounded-sm font-medium text-ink/75 transition-colors duration-200 hover:text-neon focus-visible:text-neon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon focus-visible:ring-offset-2 focus-visible:ring-offset-surface">MD Nahiduzzaman Dipu</a></p>
     <div class="flex gap-4">{% for k, v in biz.social.items %}{% if v %}<a href="{{ v }}" target="_blank" rel="noopener noreferrer" class="capitalize hover:text-ink">{{ k }}</a>{% endif %}{% endfor %}</div>
-  </div>
-  <div class="container-x border-t border-line/40 py-3 text-center text-xs text-muted">
-    <p>Developed by <a href="https://mdnahiduzzaman-dipu.pages.dev/" target="_blank" rel="noopener noreferrer" class="rounded-sm font-medium text-ink/75 transition-colors duration-200 hover:text-neon focus-visible:text-neon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon focus-visible:ring-offset-2 focus-visible:ring-offset-surface">MD Nahiduzzaman Dipu</a></p>
   </div>
 </footer>
 
