@@ -3,6 +3,8 @@ from datetime import date, datetime, timezone
 from types import SimpleNamespace as NS
 
 from apps.bookings.slots import ResourceConfig, generate_grid, price_slot, validate_selection
+from apps.bookings.status import BOOKING_STATUSES, STATUS_LABEL, TRANSITIONS, can_transition
+from apps.core.errors import AppError, bad_request, conflict, forbidden, not_found
 from apps.core.timeutil import (
     fmt_date,
     fmt_duration,
@@ -77,6 +79,26 @@ class SlotsValidationTests(unittest.TestCase):
         )
         per_hour, amount, label, rid = price_slot(datetime(2026, 12, 1, 12, 0, tzinfo=UTC), 60, 2000, [bad_rule])
         self.assertEqual((per_hour, amount, label, rid), (2000, 2000, "STANDARD", None))
+
+
+class StatusAndErrorsTests(unittest.TestCase):
+    def test_status_transition_table_completeness(self):
+        self.assertEqual(set(BOOKING_STATUSES), set(STATUS_LABEL.keys()))
+        self.assertEqual(set(BOOKING_STATUSES), set(TRANSITIONS.keys()))
+        for targets in TRANSITIONS.values():
+            for target in targets:
+                self.assertIn(target, BOOKING_STATUSES)
+        self.assertTrue(can_transition("AWAITING_PAYMENT", "CONFIRMED"))
+        self.assertFalse(can_transition("REFUNDED", "PENDING"))
+        self.assertFalse(can_transition("UNKNOWN", "CONFIRMED"))
+
+    def test_app_error_helpers(self):
+        self.assertEqual((not_found("Booking").status, not_found("Booking").code), (404, "NOT_FOUND"))
+        self.assertEqual((forbidden().status, forbidden().code), (403, "FORBIDDEN"))
+        e = bad_request("Bad", {"field": ["Required"]})
+        self.assertIsInstance(e, AppError)
+        self.assertEqual((e.status, e.code, e.details), (400, "BAD_REQUEST", {"field": ["Required"]}))
+        self.assertEqual((conflict("Taken").status, conflict("Taken").code), (409, "CONFLICT"))
 
 
 if __name__ == "__main__":
