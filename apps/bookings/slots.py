@@ -77,10 +77,17 @@ def validate_selection(grid: list[GridSlot], starts: list[str], cfg: ResourceCon
         return None, "Select at least one time slot"
     wanted = set()
     for s in starts:
+        if not isinstance(s, str):
+            return None, "Invalid slot"
         try:
-            wanted.add(datetime.fromisoformat(s.replace("Z", "+00:00")))
+            dt = datetime.fromisoformat(s.strip().replace("Z", "+00:00"))
         except ValueError:
             return None, "Invalid slot"
+        if dt.tzinfo is None:
+            return None, "Invalid slot"
+        if dt in wanted:
+            return None, "Duplicate time slots selected"
+        wanted.add(dt)
     idx = sorted(i for i, g in enumerate(grid) if g.starts_at in wanted)
     if len(idx) != len(wanted):
         return None, "One or more selected slots are not valid for this date"
@@ -105,7 +112,11 @@ def slot_label(m: int) -> str:
 
 
 def _rule_matches(rule, at: datetime) -> bool:
-    days = [int(x) for x in str(rule.days_of_week).split(",") if x.strip() != ""]
+    raw_days = [x.strip() for x in str(rule.days_of_week or "").split(",") if x.strip()]
+    try:
+        days = [int(x) for x in raw_days]
+    except ValueError:
+        return False
     if days and weekday_sun0(local_date_of(at)) not in days:
         return False
     if not in_minute_range(local_minute_of(at), rule.start_minute, rule.end_minute):

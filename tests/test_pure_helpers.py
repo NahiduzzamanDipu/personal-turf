@@ -1,6 +1,8 @@
 import unittest
 from datetime import date, datetime, timezone
+from types import SimpleNamespace as NS
 
+from apps.bookings.slots import ResourceConfig, generate_grid, price_slot, validate_selection
 from apps.core.timeutil import (
     fmt_date,
     fmt_duration,
@@ -48,6 +50,33 @@ class TimeUtilTests(unittest.TestCase):
         self.assertEqual(fmt_date(None), "—")
         self.assertEqual(fmt_minute(1440), "12:00 AM")
         self.assertEqual(hhmm(1530), "01:30")
+
+
+class SlotsValidationTests(unittest.TestCase):
+    def _cfg(self, **kw):
+        base = dict(
+            type="TURF", id="1", name="Turf A", base_price=2000, open_minute=360, close_minute=120,
+            slot_minutes=60, buffer_minutes=0, min_slots=1, max_slots=4, advance_days=30,
+            cancel_hours_before=12, deposit_percent=30, is_active=True, under_maintenance=False,
+        )
+        base.update(kw)
+        return ResourceConfig(**base)
+
+    def test_validate_selection_rejects_duplicates_naive_and_non_strings(self):
+        cfg = self._cfg()
+        grid = generate_grid(cfg, date(2026, 12, 1))
+        first = grid[0].starts_at.isoformat()
+        self.assertEqual(validate_selection(grid, [first, first], cfg)[1], "Duplicate time slots selected")
+        self.assertEqual(validate_selection(grid, ["2026-12-01T00:00:00"], cfg)[1], "Invalid slot")
+        self.assertEqual(validate_selection(grid, [None], cfg)[1], "Invalid slot")
+
+    def test_price_slot_ignores_corrupt_days_of_week(self):
+        bad_rule = NS(
+            pk=1, label="PEAK", resource_id="", days_of_week="sun,mon",
+            start_minute=0, end_minute=1440, date_from=None, date_to=None, price_per_hour=5000, priority=10,
+        )
+        per_hour, amount, label, rid = price_slot(datetime(2026, 12, 1, 12, 0, tzinfo=UTC), 60, 2000, [bad_rule])
+        self.assertEqual((per_hour, amount, label, rid), (2000, 2000, "STANDARD", None))
 
 
 if __name__ == "__main__":
