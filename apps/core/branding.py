@@ -18,10 +18,12 @@ FORMATS = {
 
 def process_logo_upload(upload):
     """Validate and normalize an uploaded logo; return image bytes, MIME type, PNG favicon."""
+    if not upload.size or upload.size <= 0:
+        raise ValueError("Choose a non-empty image file.")
     if upload.size > MAX_LOGO_BYTES:
         raise ValueError("The image must be 5 MB or smaller.")
 
-    expected_format = FORMATS.get(Path(upload.name).suffix.lower())
+    expected_format = FORMATS.get(Path(upload.name or "").suffix.lower())
     if not expected_format:
         raise ValueError("Choose a JPG, JPEG, PNG, or WEBP image.")
 
