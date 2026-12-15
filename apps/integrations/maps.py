@@ -38,6 +38,11 @@ def embed_key():
 
 def haversine_km(a, b):
     r = 6371
-    dlat, dlng = math.radians(b[0] - a[0]), math.radians(b[1] - a[1])
-    h = math.sin(dlat / 2) ** 2 + math.cos(math.radians(a[0])) * math.cos(math.radians(b[0])) * math.sin(dlng / 2) ** 2
+    lat1, lng1 = float(a[0]), float(a[1])
+    lat2, lng2 = float(b[0]), float(b[1])
+    if not all(math.isfinite(x) for x in (lat1, lng1, lat2, lng2)):
+        raise ValueError("Coordinates must be finite numbers")
+    dlat, dlng = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+    h = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlng / 2) ** 2
+    h = min(1.0, max(0.0, h))
     return 2 * r * math.asin(math.sqrt(h))
