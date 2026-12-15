@@ -22,12 +22,14 @@ KEY = "cctv.hikvision"
 
 
 def xml_tag(xml: str, tag: str) -> str | None:
-    m = re.search(rf"<(?:\w+:)?{tag}(?:\s[^>]*)?>([\s\S]*?)</(?:\w+:)?{tag}>", xml)
+    escaped = re.escape(tag)
+    m = re.search(rf"<(?:\w+:)?{escaped}(?:\s[^>]*)?>([\s\S]*?)</(?:\w+:)?{escaped}>", xml)
     return m.group(1).strip() if m else None
 
 
 def xml_blocks(xml: str, tag: str) -> list[str]:
-    return [m.group(1) for m in re.finditer(rf"<(?:\w+:)?{tag}(?:\s[^>]*)?>([\s\S]*?)</(?:\w+:)?{tag}>", xml)]
+    escaped = re.escape(tag)
+    return [m.group(1) for m in re.finditer(rf"<(?:\w+:)?{escaped}(?:\s[^>]*)?>([\s\S]*?)</(?:\w+:)?{escaped}>", xml)]
 
 
 def isapi_time(dt: datetime, mode: str = "local") -> str:
@@ -128,6 +130,8 @@ class HikvisionClient:
         return caps
 
     def search(self, channel_no: int, start: datetime, end: datetime) -> list[dict]:
+        if start >= end:
+            return []
         track = channel_no * 100 + 1
         out, pos = [], 0
         for _ in range(10):
@@ -162,5 +166,5 @@ def narrow_uri(uri: str, start: datetime, end: datetime, mode: str) -> str:
     fmt = lambda d: isapi_time(d, mode).replace("-", "").replace(":", "")  # noqa: E731
     if not re.search(r"starttime=", uri, re.I):
         return uri
-    uri = re.sub(r"(?i)starttime=[^&]+", f"starttime={fmt(start)}", uri)
-    return re.sub(r"(?i)endtime=[^&]+", f"endtime={fmt(end)}", uri)
+    uri = re.sub(r"(?i)starttime=[^&]*", f"starttime={fmt(start)}", uri)
+    return re.sub(r"(?i)endtime=[^&]*", f"endtime={fmt(end)}", uri)
