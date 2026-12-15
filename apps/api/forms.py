@@ -3,6 +3,7 @@ from django import forms
 from .base import JsonListField
 
 TYPES = [("TURF", "TURF"), ("GAMING", "GAMING")]
+PAYMENT_METHODS = [(s, s) for s in ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "CARD", "GATEWAY", "OTHER"]]
 
 
 class SelectionForm(forms.Form):
@@ -30,7 +31,7 @@ class CustomerForm(forms.Form):
 
 class BookingForm(QuoteForm):
     players = forms.IntegerField(min_value=1, max_value=30, required=False)
-    paymentMethod = forms.CharField(max_length=20)
+    paymentMethod = forms.ChoiceField(choices=PAYMENT_METHODS)
     paymentReference = forms.CharField(max_length=64, required=False)
     customerNote = forms.CharField(max_length=500, required=False)
     holdToken = forms.CharField(max_length=64, required=False)
@@ -80,6 +81,6 @@ class StatusForm(forms.Form):
 
 class PaymentForm(forms.Form):
     amount = forms.IntegerField(min_value=1)
-    method = forms.ChoiceField(choices=[(s, s) for s in ["CASH", "BKASH", "NAGAD", "ROCKET", "BANK", "CARD", "GATEWAY", "OTHER"]])
+    method = forms.ChoiceField(choices=PAYMENT_METHODS)
     transactionId = forms.CharField(max_length=64, required=False)
     note = forms.CharField(max_length=300, required=False)
