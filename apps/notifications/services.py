@@ -40,6 +40,8 @@ VARIABLES = ["customer_name", "booking_id", "turf_name", "gaming_setup", "game_n
 
 
 def render(body: str, ctx: dict) -> str:
+    if not body:
+        return ""
     return re.sub(r"\{\{\s*([a-z_]+)\s*\}\}", lambda m: "" if ctx.get(m.group(1)) is None else str(ctx[m.group(1)]), body)
 
 
@@ -86,12 +88,13 @@ def notify(event: str, *, booking=None, footage=None, registration=None, extra=N
                     continue
                 if event == "promo.offer" and not (rec["customer"] and rec["customer"].sms_consent):
                     continue
-                targets = get_setting("notifications.adminPhones") if is_admin else ([rec["phone"]] if rec["phone"] else [])
+                targets = [str(p).strip() for p in (get_setting("notifications.adminPhones") or []) if str(p).strip()] if is_admin else ([rec["phone"]] if rec["phone"] else [])
                 for phone in targets:
                     queue_message(event, "SMS", phone, body, f"{event}:{ref}:SMS:{phone}{dedupe}", ref)
-            elif t.channel == "EMAIL" and rec["email"] and not is_admin:
+            elif t.channel == "EMAIL" and (rec["email"] or "").strip() and not is_admin:
+                email = rec["email"].strip()
                 subject = render(t.subject, v) if t.subject else EVENTS.get(event, event)
-                queue_message(event, "EMAIL", rec["email"], f"{subject}\n\n{body}", f"{event}:{ref}:EMAIL{dedupe}", ref)
+                queue_message(event, "EMAIL", email, f"{subject}\n\n{body}", f"{event}:{ref}:EMAIL{dedupe}", ref)
             elif t.channel == "IN_APP":
                 from apps.accounts.models import User
 

@@ -35,6 +35,8 @@ def body(request) -> dict:
 
 
 def validate(form_cls: type[forms.Form], data: dict) -> dict:
+    if not isinstance(data, dict):
+        raise AppError("VALIDATION_ERROR", "Expected a JSON object", 422)
     f = form_cls(data)
     if not f.is_valid():
         errs = {k: [str(m) for m in v] for k, v in f.errors.items()}
@@ -78,6 +80,6 @@ class JsonListField(forms.Field):
     def to_python(self, value):
         if value in (None, ""):
             return []
-        if not isinstance(value, list) or len(value) > self.max_items or not all(isinstance(x, (str, int)) for x in value):
+        if not isinstance(value, list) or len(value) > self.max_items or not all(isinstance(x, (str, int)) and not isinstance(x, bool) for x in value):
             raise forms.ValidationError("Invalid list")
         return [str(x) for x in value]

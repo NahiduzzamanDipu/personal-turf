@@ -27,9 +27,11 @@ def _sniff(head: bytes, ctype: str) -> bool:
 
 def save_upload(f) -> str:
     """Checks declared type, magic bytes and size; stores under MEDIA_ROOT/YYYY-MM/. Returns the URL."""
-    ctype = f.content_type
+    ctype = (f.content_type or "").split(";")[0].strip().lower()
     if ctype not in IMAGE and ctype not in VIDEO:
         raise bad_request("Only JPG, PNG, WebP, AVIF, MP4 or WebM files are allowed")
+    if f.size <= 0:
+        raise bad_request("Uploaded file is empty")
     limit = 8 if ctype in IMAGE else 80
     if f.size > limit * 1024 * 1024:
         raise bad_request(f"File is too large (max {limit} MB)")

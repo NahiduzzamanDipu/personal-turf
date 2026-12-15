@@ -17,8 +17,17 @@
   const ymd = (d) => local(d).toISOString().slice(0, 10);
   const today = ymd(new Date());
   const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  const fmtTime = (iso) => { const d = local(new Date(iso)); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, "0"); const s = h < 12 ? "AM" : "PM"; h = h % 12 || 12; return h + ":" + m + " " + s; };
-  const fmtDate = (s) => { const [y, m, d] = s.split("-"); return d + " " + MONTHS[+m - 1] + " " + y; };
+  const fmtTime = (iso) => {
+    const raw = new Date(iso);
+    if (Number.isNaN(raw.getTime())) return "—";
+    const d = local(raw); let h = d.getUTCHours(); const m = String(d.getUTCMinutes()).padStart(2, "0"); const s = h < 12 ? "AM" : "PM"; h = h % 12 || 12; return h + ":" + m + " " + s;
+  };
+  const fmtDate = (s) => {
+    const parts = String(s || "").split("-");
+    if (parts.length !== 3 || !MONTHS[+parts[1] - 1]) return "—";
+    return parts[2] + " " + MONTHS[+parts[1] - 1] + " " + parts[0];
+  };
+  const safeBgUrl = (u) => 'url("' + encodeURI(String(u)).replace(/"/g, '\\"') + '")';
   const bdt = (n) => (n < 0 ? "-" : "") + "৳" + Math.abs(Math.round(n)).toLocaleString("en-IN");
   const dur = (min) => { const h = Math.floor(min / 60), m = min % 60; return h ? (m ? h + " hr " + m + " min" : h + " hr") : m + " min"; };
   const METHOD = { CASH: "Cash at venue", BKASH: "bKash", NAGAD: "Nagad", ROCKET: "Rocket", BANK: "Bank transfer", CARD: "Card", OTHER: "Other" };
@@ -43,7 +52,7 @@
     cfg.games.filter((g) => !st.categoryId || g.categoryId === st.categoryId).forEach((g) => {
       const b = el("button", "focus-ring overflow-hidden rounded-2xl border text-left transition " + (st.gameId === g.id ? "border-neon ring-1 ring-neon" : "border-line"));
       b.type = "button";
-      const img = el("div", "aspect-[16/9] bg-raised bg-cover bg-center"); if (g.coverUrl) img.style.backgroundImage = "url('" + g.coverUrl + "')";
+      const img = el("div", "aspect-[16/9] bg-raised bg-cover bg-center"); if (g.coverUrl) img.style.backgroundImage = safeBgUrl(g.coverUrl);
       const body = el("div", "p-3");
       body.append(el("p", "truncate font-semibold", g.name), el("p", "text-xs text-muted", g.platform + " · " + (g.minPlayers === g.maxPlayers ? g.maxPlayers : g.minPlayers + "–" + g.maxPlayers) + " players"));
       b.append(img, body);
@@ -65,11 +74,11 @@
     list.forEach((r) => {
       const b = el("button", "focus-ring flex w-[78%] shrink-0 snap-start items-center gap-3 rounded-2xl border p-3 text-left transition sm:w-72 " + (st.resourceId === r.id ? "border-neon bg-neon/[0.06] ring-1 ring-neon" : "border-line bg-surface"));
       b.type = "button";
-      const img = el("div", "h-14 w-14 shrink-0 rounded-xl bg-raised bg-cover bg-center"); if (r.image) img.style.backgroundImage = "url('" + r.image + "')";
+      const img = el("div", "h-14 w-14 shrink-0 rounded-xl bg-raised bg-cover bg-center"); if (r.image) img.style.backgroundImage = safeBgUrl(r.image);
       const t = el("div", "min-w-0");
       t.append(el("p", "truncate font-semibold", r.name)); if (r.subtitle) t.append(el("p", "truncate text-xs text-muted", r.subtitle)); t.append(el("p", "mt-0.5 text-xs text-neon", "from " + bdt(r.pricePerHour) + "/hr"));
       b.append(img, t);
-      b.onclick = () => { if (st.resourceId !== r.id) { st.resourceId = r.id; st.selected = []; renderAll(); load(); } };
+      b.onclick = () => { if (st.resourceId !== r.id) { st.resourceId = r.id; st.selected = []; st.avail = null; renderAll(); load(); } };
       wrap.append(b);
     });
   }
@@ -83,7 +92,7 @@
       b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(on));
       const dt = new Date(d + "T00:00:00Z");
       b.append(el("span", "text-[11px] font-medium " + (on ? "text-neon-ink/70" : "text-muted"), i === 0 ? "Today" : DAYS[dt.getUTCDay()]), el("span", "font-display text-xl font-semibold leading-tight", d.slice(8)), el("span", "text-[10px] " + (on ? "text-neon-ink/70" : "text-muted"), MONTHS[dt.getUTCMonth()]));
-      b.onclick = () => { st.date = d; st.selected = []; renderDates(); load(); };
+      b.onclick = () => { st.date = d; st.selected = []; st.avail = null; renderDates(); renderSlots(); renderCta(); load(); };
       wrap.append(b);
     }
   }
@@ -261,24 +270,37 @@
   });
 
   $("bf-apply").onclick = async () => {
-    const code = form.coupon.value.trim(); if (!code) return;
+    const code = form.coupon.value.trim();
+    if (!code) {
+      if (!st.coupon) return;
+      st.coupon = null;
+      try { await fetchQuote(null); toast("success", "Coupon removed"); } catch (e) { toast("error", e.message); }
+      return;
+    }
     try { const q = await fetchQuote(code); if (q.couponError) toast("error", q.couponError); else { st.coupon = code.toUpperCase(); toast("success", "Coupon applied"); } } catch (e) { toast("error", e.message); }
   };
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errs = {};
-    if (form.name.value.trim().length < 2) errs.name = "Enter your name";
-    if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(form.phone.value.replace(/[\s-]/g, ""))) errs.phone = "Enter a valid Bangladesh mobile number (01XXXXXXXXX)";
-    if (form.email.value && !/^\S+@\S+\.\S+$/.test(form.email.value)) errs.email = "Invalid email";
-    if (!admin && st.method !== "CASH" && st.quote && st.quote.depositRequired > 0 && !form.reference.value.trim()) errs.reference = "Enter the transaction ID after you send the advance";
+    const name = form.name.value.trim();
+    const phone = form.phone.value.trim();
+    const email = form.email.value.trim();
+    const reference = form.reference.value.trim();
+    const note = form.note.value.trim();
+    const playersRaw = form.players.value.trim();
+    const players = playersRaw ? Number(playersRaw) : null;
+    if (name.length < 2) errs.name = "Enter your name";
+    if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(phone.replace(/[\s-]/g, ""))) errs.phone = "Enter a valid Bangladesh mobile number (01XXXXXXXXX)";
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) errs.email = "Invalid email";
+    if (!admin && st.method !== "CASH" && st.quote && st.quote.depositRequired > 0 && !reference) errs.reference = "Enter the transaction ID after you send the advance";
     showErrors(form, errs);
     if (Object.keys(errs).length) return;
     const btn = $("bf-submit"); busy(btn, true);
     const payload = {
-      type: cfg.type, resourceId: st.resourceId, date: st.date, slotStarts: st.selected, gameId: st.gameId, players: form.players.value ? Number(form.players.value) : null,
-      couponCode: st.coupon, customer: { name: form.name.value, phone: form.phone.value, email: form.email.value }, paymentMethod: st.method,
-      paymentReference: form.reference.value || null, customerNote: form.note.value || null, holdToken: st.hold ? st.hold.token : null,
+      type: cfg.type, resourceId: st.resourceId, date: st.date, slotStarts: st.selected, gameId: st.gameId, players: Number.isInteger(players) ? players : null,
+      couponCode: st.coupon, customer: { name, phone, email }, paymentMethod: st.method,
+      paymentReference: reference || null, customerNote: note || null, holdToken: st.hold ? st.hold.token : null,
     };
     if (admin) { payload.source = form.source.value; payload.initialStatus = form.status.value; }
     try {

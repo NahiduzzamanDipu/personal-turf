@@ -8,7 +8,8 @@
   if (!trigger || !dialog || !frame) return;
 
   trigger.addEventListener("click", () => {
-    frame.src = frame.dataset.videoSrc;
+    const src = frame.dataset.videoSrc || "";
+    if (src.startsWith("https://")) frame.src = src;
   });
   dialog.addEventListener("close", () => {
     frame.removeAttribute("src");

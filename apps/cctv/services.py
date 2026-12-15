@@ -26,6 +26,7 @@ def private_path(key: str) -> Path:
 
 def footage_window(booking, segment: str, before: int, after: int, custom_start=None, custom_end=None):
     """Pure: the clip window for a booking, with buffers and segment choice."""
+    before, after = max(0, before), max(0, after)
     s, e = booking.starts_at, booking.ends_at
     mid = s + (e - s) / 2
     if segment == "CUSTOM":
@@ -156,7 +157,7 @@ def attach_manual(fr_id, actor, uploaded_file):
         raise bad_request("Upload an MP4, WebM or MOV file")
     if uploaded_file.size > 2 * 1024**3:
         raise bad_request("File too large (max 2 GB)")
-    ext = ".webm" if uploaded_file.content_type == "video/webm" else ".mp4"
+    ext = {"video/mp4": ".mp4", "video/webm": ".webm", "video/quicktime": ".mov"}.get(uploaded_file.content_type, ".mp4")
     key = f"footage/{fr.pk}/manual-{int(now().timestamp())}{ext}"
     dest = private_path(key)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -201,15 +202,31 @@ HOST_RE = re.compile(r"^[a-zA-Z0-9.-]{1,253}$")
 
 
 def save_nvr(actor, data: dict, nvr: NvrDevice | None = None) -> NvrDevice:
-    host = re.sub(r"^https?://", "", data["host"].strip()).split("/")[0]
+    name = (data.get("name") or "").strip()
+    username = (data.get("username") or "").strip()
+    if not name or not username:
+        raise bad_request("Name and username are required")
+    host = re.sub(r"^https?://", "", (data.get("host") or "").strip()).split("/")[0]
     if not HOST_RE.match(host):
         raise bad_request("Enter a hostname or IP address only")
+    try:
+        port = int(data["port"])
+    except (KeyError, TypeError, ValueError):
+        raise bad_request("Port must be a number between 1 and 65535")
+    if not 1 <= port <= 65535:
+        raise bad_request("Port must be between 1 and 65535")
+    protocol = (data.get("protocol") or "http").strip().lower()
+    if protocol not in ("http", "https"):
+        raise bad_request("Protocol must be http or https")
+    time_mode = (data.get("time_mode") or "local").strip().lower()
+    if time_mode not in ("local", "utc"):
+        raise bad_request("Time mode must be local or utc")
     if nvr is None:
         if not data.get("password"):
             raise bad_request("Password is required")
         nvr = NvrDevice()
-    nvr.name, nvr.host, nvr.port, nvr.protocol = data["name"], host, int(data["port"]), data["protocol"]
-    nvr.username, nvr.time_mode = data["username"], data.get("time_mode") or "local"
+    nvr.name, nvr.host, nvr.port, nvr.protocol = name, host, port, protocol
+    nvr.username, nvr.time_mode = username, time_mode
     if data.get("password"):
         nvr.password_enc = encrypt(data["password"])
     nvr.save()

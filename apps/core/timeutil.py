@@ -21,6 +21,8 @@ def local_to_utc(local_date: date | str, minute: int) -> datetime:
 
 
 def to_local(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(DHAKA)
 
 
@@ -83,7 +85,7 @@ def fmt_range(a: datetime, b: datetime) -> str:
 
 
 def fmt_duration(minutes: int) -> str:
-    h, m = divmod(minutes, 60)
+    h, m = divmod(max(0, int(minutes)), 60)
     if not h:
         return f"{m} min"
     return f"{h} hr {m} min" if m else f"{h} hr"
@@ -95,5 +97,12 @@ def hhmm(minute: int) -> str:
 
 
 def parse_hhmm(s: str) -> int:
-    h, _, m = s.partition(":")
-    return int(h) * 60 + int(m or 0)
+    if not isinstance(s, str):
+        raise ValueError("Invalid HH:MM time")
+    h_str, sep, m_str = s.strip().partition(":")
+    if not sep or not h_str.isdigit() or (m_str and not m_str.isdigit()):
+        raise ValueError("Invalid HH:MM time")
+    h, m = int(h_str), int(m_str or 0)
+    if h > 24 or m >= 60 or (h == 24 and m > 0):
+        raise ValueError("Time out of range")
+    return h * 60 + m

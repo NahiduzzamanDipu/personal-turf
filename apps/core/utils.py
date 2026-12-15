@@ -26,7 +26,7 @@ def youtube_video_id(url: str | None) -> str | None:
     if host in {"youtu.be", "www.youtu.be"}:
         video_id = parsed.path.strip("/").split("/")[0]
     elif host in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com"}:
-        if parsed.path == "/watch":
+        if parsed.path.rstrip("/") == "/watch":
             video_id = parse_qs(parsed.query).get("v", [None])[0]
         else:
             parts = parsed.path.strip("/").split("/")
@@ -46,7 +46,7 @@ def fmt_bdt(amount: int | None) -> str:
         head, tail = s[:-3], s[-3:]
         head = re.sub(r"(\d)(?=(\d{2})+$)", r"\1,", head)
         s = f"{head},{tail}"
-    return f"{'-' if amount < 0 else ''}৳{s}"
+    return f"{'-' if amount < 0 and n > 0 else ''}৳{s}"
 
 
 def percent_of(amount: int, pct: int) -> int:
@@ -120,7 +120,10 @@ def verify_token(token: str | None) -> dict | None:
         data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
     except (ValueError, json.JSONDecodeError):
         return None
-    if not isinstance(data.get("exp"), int) or data["exp"] < time.time():
+    if not isinstance(data, dict):
+        return None
+    exp = data.get("exp")
+    if isinstance(exp, bool) or not isinstance(exp, int) or exp < time.time():
         return None
     return data
 
@@ -150,11 +153,11 @@ def redact(value, depth: int = 0):
 
 
 def redact_url(url: str) -> str:
-    return re.sub(r"(?i)([?&](?:api_key|apikey|token|password|secret)=)[^&]+", r"\1REDACTED", re.sub(r"//[^/@]+@", "//", url))
+    return re.sub(r"(?i)([?&](?:api_key|apikey|access_token|auth_token|client_secret|token|password|secret)=)[^&]+", r"\1REDACTED", re.sub(r"//[^/@]+@", "//", url))
 
 
 def redact_text(s: str) -> str:
-    return re.sub(r'(?i)("?(?:password|api_key|apikey|token|secret)"?\s*[:=]\s*)"?[^",&\s<]+"?', r"\1[REDACTED]", s or "")[:4000]
+    return re.sub(r'(?i)("?(?:password|api_key|apikey|access_token|auth_token|secret_key|authorization|token|secret)"?\s*[:=]\s*)"?[^",&\s<]+"?', r"\1[REDACTED]", s or "")[:4000]
 
 
 def csv_safe(v) -> str:

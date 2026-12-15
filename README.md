@@ -35,8 +35,10 @@ python manage.py run_worker       # second terminal: SMS, reminders, footage exp
 Sign in at `/login/` with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`; staff land on `/panel/`.
 
 ```bash
-pytest                            # 56 tests on a temporary SQLite DB
+pytest                            # full Django + unit test suite on a temporary SQLite DB
 TEST_DB=mysql pytest              # same suite on MySQL (user needs rights on test_turfzone)
+python -m unittest tests/test_pure_helpers.py -v  # pure-Python helper tests (no Django/DB needed)
+node --test tests/js/static_modules.test.mjs      # vanilla-JS module unit tests
 npm install && npm run css        # only when you change templates: rebuilds static/css/app.css
 ```
 
