@@ -5,7 +5,8 @@
 
   // Footage: custom range toggle and download links
   const seg = document.getElementById("seg");
-  if (seg) seg.addEventListener("change", () => (document.getElementById("seg-custom").hidden = seg.value !== "CUSTOM"));
+  const segCustom = document.getElementById("seg-custom");
+  if (seg && segCustom) seg.addEventListener("change", () => (segCustom.hidden = seg.value !== "CUSTOM"));
   document.querySelectorAll("form[data-download]").forEach((f) => {
     f.addEventListener("submit", async (e) => {
       e.preventDefault(); e.stopImmediatePropagation();
@@ -22,28 +23,34 @@
   const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const bdt = (n) => "৳" + Math.round(n).toLocaleString("en-IN");
   const max = cfg.slotCount || 1;
-  let date = null, slots = [], sel = [];
+  const makeEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let date = null, slots = [], sel = [], ctl = null;
 
   function renderDates() {
-    const wrap = document.getElementById("rs-dates"); wrap.replaceChildren();
+    const wrap = document.getElementById("rs-dates");
+    if (!wrap) return;
+    wrap.replaceChildren();
     for (let i = 0; i < (cfg.days || 30); i++) {
       const d = addDays(today, i), dt = new Date(d + "T00:00:00Z"), on = d === date;
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "focus-ring flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl border text-xs " + (on ? "border-neon bg-neon text-neon-ink" : "border-line");
-      b.innerHTML = "<span>" + DAYS[dt.getUTCDay()] + '</span><span class="text-base font-semibold">' + d.slice(8) + "</span><span>" + MONTHS[dt.getUTCMonth()] + "</span>";
+      const b = makeEl("button", "focus-ring flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl border text-xs " + (on ? "border-neon bg-neon text-neon-ink" : "border-line"));
+      b.type = "button";
+      b.append(makeEl("span", "", DAYS[dt.getUTCDay()]), makeEl("span", "text-base font-semibold", d.slice(8)), makeEl("span", "", MONTHS[dt.getUTCMonth()]));
       b.onclick = () => load(d);
       wrap.append(b);
     }
   }
 
   function renderSlots() {
-    const wrap = document.getElementById("rs-slots"); wrap.replaceChildren();
-    const ul = document.createElement("ul"); ul.className = "grid grid-cols-2 gap-2 sm:grid-cols-3";
+    const wrap = document.getElementById("rs-slots");
+    if (!wrap) return;
+    wrap.replaceChildren();
+    const ul = makeEl("ul", "grid grid-cols-2 gap-2 sm:grid-cols-3");
     slots.forEach((s) => {
       const on = sel.includes(s.startsAt);
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "slot slot-" + s.status + (on ? " is-selected" : ""); b.disabled = s.status !== "AVAILABLE";
-      b.innerHTML = '<span class="font-semibold">' + s.label + '</span><span class="text-[11px] opacity-80">' + (on ? "Selected" : s.status === "AVAILABLE" ? bdt(s.price) : s.status.toLowerCase()) + "</span>";
+      const b = makeEl("button", "slot slot-" + s.status + (on ? " is-selected" : ""));
+      b.type = "button"; b.disabled = s.status !== "AVAILABLE";
+      const priceOrStatus = on ? "Selected" : s.status === "AVAILABLE" ? bdt(s.price) : String(s.status || "").toLowerCase();
+      b.append(makeEl("span", "font-semibold", s.label), makeEl("span", "text-[11px] opacity-80", priceOrStatus));
       b.onclick = () => {
         const idx = (iso) => slots.findIndex((x) => x.startsAt === iso);
         let cur = sel.slice().sort((a, c) => idx(a) - idx(c));
@@ -56,24 +63,42 @@
     });
     wrap.append(ul);
     const save = document.getElementById("rs-save");
-    save.disabled = sel.length !== max;
-    save.textContent = sel.length === max ? "Move booking here" : "Select " + max + " consecutive slot" + (max > 1 ? "s" : "");
+    if (save) {
+      save.disabled = sel.length !== max;
+      save.textContent = sel.length === max ? "Move booking here" : "Select " + max + " consecutive slot" + (max > 1 ? "s" : "");
+    }
   }
 
   async function load(d) {
-    date = d; sel = []; renderDates();
-    document.getElementById("rs-slots").innerHTML = '<p class="text-sm text-muted">Loading…</p>';
-    try { slots = (await api("/api/v1/availability?" + new URLSearchParams({ type: cfg.type, resourceId: cfg.resourceId, date: d }))).slots; renderSlots(); }
-    catch (e) { toast("error", e.message); }
+    if (ctl) ctl.abort();
+    ctl = new AbortController();
+    date = d; sel = []; slots = []; renderDates();
+    const wrap = document.getElementById("rs-slots");
+    if (wrap) wrap.replaceChildren(makeEl("p", "text-sm text-muted", "Loading…"));
+    const save = document.getElementById("rs-save");
+    if (save) save.disabled = true;
+    try {
+      const resp = await api("/api/v1/availability?" + new URLSearchParams({ type: cfg.type, resourceId: cfg.resourceId, date: d }), { signal: ctl.signal });
+      slots = (resp && resp.slots) || [];
+      renderSlots();
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      slots = []; renderSlots();
+      toast("error", e.message);
+    }
   }
 
-  document.getElementById("rs-save").onclick = async (e) => {
-    busy(e.currentTarget, true);
-    try {
-      await api("/api/v1/bookings/" + cfg.bookingId + "/reschedule", { body: { date, slotStarts: sel, access: cfg.access || undefined } });
-      toast("success", "Booking moved"); setTimeout(() => window.location.reload(), 500);
-    } catch (err) { toast("error", err.message); } finally { busy(e.currentTarget, false); }
-  };
+  const saveBtn = document.getElementById("rs-save");
+  if (saveBtn) {
+    saveBtn.onclick = async (e) => {
+      if (!date || sel.length !== max) return;
+      busy(e.currentTarget, true);
+      try {
+        await api("/api/v1/bookings/" + cfg.bookingId + "/reschedule", { body: { date, slotStarts: sel, access: cfg.access || undefined } });
+        toast("success", "Booking moved"); setTimeout(() => window.location.reload(), 500);
+      } catch (err) { toast("error", err.message); } finally { busy(e.currentTarget, false); }
+    };
+  }
   document.querySelectorAll('[data-open="resched"]').forEach((b) => b.addEventListener("click", () => { if (!date) load(today); }));
   renderDates();
 })();
