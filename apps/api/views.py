@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from django.db import transaction
@@ -32,8 +33,6 @@ def availability(request):
         raise bad_request("type must be TURF or GAMING")
     rid = request.GET.get("resourceId") or ""
     try:
-        from datetime import date
-
         d = date.fromisoformat(request.GET.get("date") or today().isoformat())
     except ValueError:
         raise bad_request("Invalid date")
@@ -232,12 +231,22 @@ def admin_bookings(request):
         if g.get(key):
             qs = qs.filter(**{field: g[key]})
     if g.get("from"):
-        qs = qs.filter(local_date__gte=g["from"])
+        try:
+            qs = qs.filter(local_date__gte=date.fromisoformat(g["from"]))
+        except ValueError:
+            raise bad_request("Invalid 'from' date")
     if g.get("to"):
-        qs = qs.filter(local_date__lte=g["to"])
+        try:
+            qs = qs.filter(local_date__lte=date.fromisoformat(g["to"]))
+        except ValueError:
+            raise bad_request("Invalid 'to' date")
     if g.get("q"):
         qs = qs.filter(Q(code__icontains=g["q"]) | Q(customer__name__icontains=g["q"]) | Q(customer__phone__icontains=g["q"][-10:]))
-    page, size = max(1, int(g.get("page", 1) or 1)), min(100, int(g.get("pageSize", 30) or 30))
+    try:
+        page = max(1, int(g.get("page") or 1))
+        size = max(1, min(100, int(g.get("pageSize") or 30)))
+    except ValueError:
+        raise bad_request("Invalid pagination parameters")
     total = qs.count()
     return ok({"total": total, "page": page, "rows": [_booking_json(b) for b in qs[(page - 1) * size: page * size]]})
 
@@ -274,7 +283,10 @@ def admin_booking_payment(request, pk):
 @api(["POST"], perms=["payments.record"])
 def admin_payment_verify(request, pk):
     data = body(request)
-    b = verify_payment(pk, request.user, bool(data.get("approve")), (data.get("note") or "")[:300])
+    approve = data.get("approve")
+    if not isinstance(approve, bool):
+        raise bad_request("approve must be true or false")
+    b = verify_payment(pk, request.user, approve, (data.get("note") or "")[:300])
     return ok({"bookingStatus": b.status, "paymentStatus": b.payment_status})
 
 
