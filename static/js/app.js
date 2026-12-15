@@ -3,8 +3,16 @@
   "use strict";
 
   function cookie(name) {
-    const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
-    return m ? decodeURIComponent(m[1]) : "";
+    if (!name || !document.cookie) return "";
+    const prefix = name + "=";
+    for (const part of document.cookie.split(";")) {
+      const item = part.trim();
+      if (item.startsWith(prefix)) {
+        const raw = item.slice(prefix.length);
+        try { return decodeURIComponent(raw); } catch (e) { return raw; }
+      }
+    }
+    return "";
   }
 
   class ApiError extends Error {
@@ -21,7 +29,7 @@
     const isForm = opts.body instanceof FormData;
     const method = opts.method || (opts.body !== undefined ? "POST" : "GET");
     const headers = { "X-Requested-With": "fetch" };
-    if (method !== "GET") headers["X-CSRFToken"] = cookie("csrftoken");
+    if (method !== "GET" && method !== "HEAD") headers["X-CSRFToken"] = cookie("csrftoken");
     if (opts.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
     let res;
     try {
@@ -48,7 +56,7 @@
     dot.className = "mt-1.5 h-2 w-2 shrink-0 rounded-full " + (kind === "error" ? "bg-bad" : "bg-ok");
     const p = document.createElement("p");
     p.className = "flex-1";
-    p.textContent = message;
+    p.textContent = message == null || message === "" ? "Something went wrong." : String(message);
     el.append(dot, p);
     wrap.append(el);
     while (wrap.children.length > 3) wrap.firstElementChild.remove();
@@ -62,10 +70,12 @@
   }
 
   function showErrors(form, details) {
-    form.querySelectorAll("[data-error]").forEach((e) => (e.textContent = ""));
+    if (!form) return;
+    const targets = Array.from(form.querySelectorAll("[data-error]"));
+    targets.forEach((e) => (e.textContent = ""));
     if (!details || typeof details !== "object") return;
     Object.entries(details).forEach(([k, v]) => {
-      const el = form.querySelector('[data-error="' + k + '"]');
+      const el = targets.find((node) => node.dataset.error === k);
       if (el) el.textContent = Array.isArray(v) ? v[0] : String(v);
     });
   }
@@ -95,12 +105,17 @@
     e.preventDefault();
     const btn = f.querySelector('[type="submit"]');
     const body = {};
+    const listNames = new Set(Array.from(f.querySelectorAll("[data-list]")).map((node) => node.name).filter(Boolean));
     new FormData(f).forEach((v, k) => {
       if (k === "csrfmiddlewaretoken") return;
-      if (f.querySelector('[name="' + k + '"][data-list]')) { (body[k] = body[k] || []).push(v); return; }
+      if (listNames.has(k)) { (body[k] = body[k] || []).push(v); return; }
       body[k] = v;
     });
-    f.querySelectorAll("[data-iso]").forEach((inp) => { if (inp.value) body[inp.name] = new Date(inp.value + ":00+06:00").toISOString(); });
+    f.querySelectorAll("[data-iso]").forEach((inp) => {
+      if (!inp.value) return;
+      const dt = new Date(inp.value + ":00+06:00");
+      if (!Number.isNaN(dt.getTime())) body[inp.name] = dt.toISOString();
+    });
     busy(btn, true);
     try {
       const data = await api(f.dataset.ajax, { body });
@@ -119,7 +134,7 @@
     }
   });
 
-  document.addEventListener("change", (e) => { if (e.target.matches("[data-autosubmit]")) e.target.form.submit(); });
+  document.addEventListener("change", (e) => { if (e.target.matches("[data-autosubmit]") && e.target.form) e.target.form.submit(); });
 
   document.querySelectorAll("[data-autohide]").forEach((el) => setTimeout(() => el.remove(), 4500));
   document.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
