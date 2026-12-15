@@ -42,11 +42,13 @@ class SMSProvider:
 
 def parse_response(text: str, success_codes: list) -> SendResult:
     raw = (text or "").strip()
+    if not raw:
+        return SendResult(False, error="BulkSMSBD returned an empty response", retryable=True, raw=raw)
     code = message_id = message = None
     try:
         j = json.loads(raw)
         for k in ("response_code", "code", "status"):
-            if isinstance(j, dict) and j.get(k) is not None:
+            if isinstance(j, dict) and j.get(k) not in (None, ""):
                 code = str(j[k])
                 break
         if isinstance(j, dict):
@@ -92,9 +94,18 @@ class BulkSmsBd(SMSProvider):
             return {"ok": False, "error": r.error}
         try:
             j = json.loads(r.text)
-            return {"ok": True, "balance": str(j.get("balance", j.get("Balance", r.text)) if isinstance(j, dict) else j)[:60]}
+            if isinstance(j, dict):
+                if "balance" not in j and "Balance" not in j:
+                    return {"ok": False, "error": str(j.get("error_message") or j.get("error") or "Invalid balance response")[:120]}
+                val = j.get("balance") if "balance" in j else j.get("Balance")
+            else:
+                val = j
+            return {"ok": True, "balance": str(val)[:60]}
         except json.JSONDecodeError:
-            return {"ok": True, "balance": r.text.strip()[:60]}
+            text = r.text.strip()
+            if not text:
+                return {"ok": False, "error": "Empty balance response"}
+            return {"ok": True, "balance": text[:60]}
 
     def health_check(self):
         b = self.balance()
