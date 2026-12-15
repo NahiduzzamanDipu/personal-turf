@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 
 from apps.catalog.models import Coupon, Facility, Game, GamingSetup, MaintenanceWindow, PriceRule, SessionCategory, SpecialDate
 from apps.core.errors import AppError, bad_request, conflict, not_found
@@ -300,7 +300,7 @@ def create_booking(*, type_: str, rid, d: date, slot_starts: list[str], customer
         BookingStatusHistory.objects.create(booking=b, to_status=status, actor=actor, note="Booking created")
         _occupy(cfg, q.slots, kind="BOOKING", booking=b, reuse_token=hold_token)
         if q.coupon:
-            Coupon.objects.filter(pk=q.coupon.pk).update(used_count=q.coupon.used_count + 1)
+            Coupon.objects.filter(pk=q.coupon.pk).update(used_count=F("used_count") + 1)
         if payment_reference and payment_method != "CASH":
             from .models import Payment
 
@@ -360,7 +360,7 @@ def change_status(booking_id, to: str, actor=None, note: str = "") -> Booking:
         if to in RELEASING_STATUSES:
             SlotOccupancy.objects.filter(booking=b).delete()
             if b.coupon_id:
-                Coupon.objects.filter(pk=b.coupon_id, used_count__gt=0).update(used_count=b.coupon.used_count - 1)
+                Coupon.objects.filter(pk=b.coupon_id, used_count__gt=0).update(used_count=F("used_count") - 1)
         BookingStatusHistory.objects.create(booking=b, from_status=frm, to_status=to, actor=actor, note=(note or "")[:500])
         log_activity(b.customer, f"BOOKING_{to}", f"{b.code} → {to.replace('_', ' ').lower()}", b.pk)
         if actor:
@@ -404,7 +404,10 @@ def reschedule(booking_id, d: date, slot_starts: list[str], *, actor=None, custo
         raise bad_request("This booking cannot be rescheduled")
     rid = resource_id or b.resource_id
     if customer_id:
-        hours = load_resource(b.type, b.resource_id).cancel_hours_before
+        try:
+            hours = load_resource(b.type, b.resource_id).cancel_hours_before
+        except AppError:
+            hours = 12
         if (b.starts_at - now()).total_seconds() < hours * 3600:
             raise bad_request(f"Rescheduling closes {hours} hours before start")
     old_start = b.starts_at
